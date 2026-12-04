@@ -2,6 +2,25 @@
 
 ## Decisions
 
+### 2026-12-04 — Give Ellie a separate Firebase project
+
+- **Agreed with Sabarish:** use an Ellie-only Firebase project. Cloud Firestore stores milestones and Firebase Authentication signs users in. Firestore rules limit each list to its verified owner.
+- **Implementation choice:** sign in with email and password, verify the email, and retain the on-device sync queue. The previous Supabase setup was a local prototype.
+
+### 2026-12-04 — Confirm the account transfer before clearing the phone’s list
+
+- Keep the local source until the account confirms each milestone’s ID, title, date, notes, and repeat settings. Show the account count after a successful sync so it can be checked on a second device.
+
+### 2026-12-03 — Sync milestones through an account
+
+- **Agreed with Sabarish:** sync automatically across phones using an account. Keep offline edits on the phone until they can sync. The original device can move its existing milestones after signing in.
+- **Implementation choice:** use Supabase with email sign-in codes, an account-scoped data store, and a local queue. Keep the greeting name and appearance per device. The hosted project and live rollout are open.
+
+### 2026-12-03 — Put the next milestone first on mobile
+
+- Use an evergreen date card to show the next milestone or the most urgent due date. Keep upcoming reminders and family milestones within reach, and give the Milestones list room for names and dates to wrap.
+- Put Add beside Home and Milestones. Use a predictable sheet for editing and an explicit action to complete a recurring reminder.
+
 ### 2026-10-02 — App and mascot renamed to "Ellie"
 - **Chosen by Sabarish:** one shared name for the app and the elephant mascot: **Ellie** (short for elephant; warm, friendly). Picked over Memo, Smriti, and Aana. Replaces the app name "Milestones" and the mascot placeholder "Milo".
 - **Applied to:** page title, iOS home-screen label, manifest name/short_name, logo wordmark (lowercase "ellie" in Oswald), splash, top bar, backup filename.
@@ -24,9 +43,39 @@
 - Cards auto-sort by soonest relevant event; overdue items surface with a red "Due" pill.
 
 ## Review feedback
-_None yet._
+
+### 2026-12-03 — Sabarish shared Ellie’s iPhone screens
+
+- **Source:** Four screenshots supplied by Sabarish in this chat.
+- **Addressed in the redesign:** Long recurring-reminder titles and date details need room to be read on the phone. The new cards wrap text and keep the next due date visible.
+- **Open:** Preserve the 12 saved milestones when the redesigned app is published. Retain the existing app address and use a JSON export for an independent copy that includes notes and repeat intervals.
 
 ## Iterations
+
+### 2026-12-04 — Prepared the Firebase release for Ellie’s existing address
+
+- Sabarish confirmed that he published Ellie’s Firestore rules and approved publishing the app. The update uses the existing GitHub Pages address so the original iPhone installation can read its saved milestones and transfer them after sign-in.
+
+### 2026-12-04 — Added Ellie’s Firebase Web configuration
+
+- Used the Web app configuration supplied by Sabarish for the separate Ellie project. A local upgrade test displayed the configured sign-in form and retained 12 existing test records. Live sign-in and Firestore still need to be enabled and verified.
+
+### 2026-12-04 — Switched cloud sync to Firebase
+
+- Replaced the local Supabase prototype with Firebase Authentication and Cloud Firestore. Added [database rules](firestore.rules) and [project setup](README.md#connect-ellie-to-firebase).
+- Two isolated browser profiles using the Firebase SDK and simulated cloud responses verified email verification, retaining 12 originals after a failed upload, saving all 12 exact records on retry, and receiving an edit after reconnecting. The live Firebase project and iPhone transfer are pending.
+- A same-address upgrade from the published version preserved all 12 test records and reopened offline.
+
+### 2026-12-04 — Verified recovery from a failed milestone transfer
+
+- A 12-record test with a failed first upload kept all 12 local originals. On retry, the database and a second browser both showed the same 12 records with their original notes and repeat settings.
+- This iteration used the local Supabase prototype. The current setup is documented in [Connect Ellie to Firebase](README.md#connect-ellie-to-firebase).
+
+### 2026-12-03 — Redesigned the installable app and prepared account sync
+
+- Reworked Home, the searchable milestone list, the editor, and Settings. Added a shortcut to complete repeating reminders and a save/share flow for backups.
+- Kept the existing storage keys and backup format. Added the offline account queue and account-scoped database setup.
+- Verified the layout at phone widths from 320 to 430 pixels, restored a version 1 backup, and reopened the app offline. Two isolated browser sessions against a test database verified sign-in, data migration, and syncing after reconnecting. Live sync still needs a Supabase project and deployment.
 
 ### 2026-10-02 — Chevron overflow bugfix (trail layout)
 - Reported (Sabarish, screenshot): the ">" chevron still sat outside the card's right edge even after the title-wrap fix.

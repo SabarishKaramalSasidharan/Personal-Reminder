@@ -2,193 +2,237 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ffffff" id="themeColorMeta" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f6f0" id="themeColorMeta" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Ellie" />
   <title>Ellie</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
-  <div class="splash" id="splash" aria-hidden="true">
-    <div class="brand brand--splash">
-      <div class="brand__mark" data-logo></div>
-      <div class="brand__name">ellie</div>
-    </div>
-  </div>
-
-  <div class="topbar" id="topbar">
+  <header class="topbar">
     <div class="topbar__inner">
-      <span class="topbar__title" id="compactTitle">Ellie</span>
-      <button class="topbar__action" id="settingsBtn" type="button" aria-label="Settings">
+      <button class="brand" id="brandHome" type="button" aria-label="Ellie home">
+        <span class="brand__mark" data-logo aria-hidden="true"></span>
+        <span>ellie</span>
+      </button>
+      <button class="icon-button" id="settingsBtn" type="button" aria-label="Settings">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.27 4.80 L10.26 2.15 L13.74 2.15 L13.73 4.80 L15.87 5.69 L17.74 3.81 L20.19 6.26 L18.31 8.13 L19.20 10.27 L21.85 10.26 L21.85 13.74 L19.20 13.73 L18.31 15.87 L20.19 17.74 L17.74 20.19 L15.87 18.31 L13.73 19.20 L13.74 21.85 L10.26 21.85 L10.27 19.20 L8.13 18.31 L6.26 20.19 L3.81 17.74 L5.69 15.87 L4.80 13.73 L2.15 13.74 L2.15 10.26 L4.80 10.27 L5.69 8.13 L3.81 6.26 L6.26 3.81 L8.13 5.69Z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
     </div>
-  </div>
+  </header>
 
   <main id="app">
+    <p class="storage-warning" id="storageWarning" role="status" hidden></p>
     <header class="hero">
-      <div class="hero__text">
-        <h1 class="hero__title" id="heroTitle">Ellie</h1>
-        <p class="hero__sub" id="heroSub"></p>
-      </div>
-      <div class="hero__logo" id="homeBrand" data-logo role="img" aria-label="Ellie"></div>
+      <p class="eyebrow" id="heroSub"></p>
+      <h1 id="heroTitle">Ellie</h1>
     </header>
 
-    <!-- ============ DASHBOARD ============ -->
-    <div class="view" id="view-home">
-      <section class="section" id="attentionSection" hidden>
-        <div class="section-head"><h2 class="section-title">Needs attention</h2></div>
-        <div class="list" id="attentionList"></div>
-      </section>
+    <div id="view-home">
+      <button class="feature" id="featuredMilestone" type="button" hidden></button>
 
-      <section class="section" id="upnextSection" hidden>
-        <div class="section-head"><h2 class="section-title">Up next</h2></div>
-        <div class="list" id="upnextList"></div>
-      </section>
+      <div class="dashboard">
+        <div class="dashboard__dates">
+          <section class="section" id="attentionSection" aria-labelledby="attentionTitle" hidden>
+            <div class="section-head">
+              <h2 id="attentionTitle">Needs attention</h2>
+              <span class="section-count" id="attentionCount" aria-hidden="true"></span>
+            </div>
+            <div class="list" id="attentionList"></div>
+          </section>
 
-      <section class="section" id="overviewSection" hidden>
-        <div class="section-head"><h2 class="section-title">Overview</h2></div>
-        <div class="stats" id="statsRow"></div>
-      </section>
+          <section class="section" id="upnextSection" aria-labelledby="upnextTitle" hidden>
+            <div class="section-head"><h2 id="upnextTitle">Also coming up</h2></div>
+            <div class="list" id="upnextList"></div>
+          </section>
+        </div>
 
-      <div class="empty" id="homeEmpty" hidden>
+        <section class="section dashboard__overview" id="overviewSection" aria-labelledby="overviewTitle" hidden>
+          <div class="section-head">
+            <h2 id="overviewTitle">At a glance</h2>
+            <button class="text-button" id="viewAllBtn" type="button">View all <span aria-hidden="true">↗</span></button>
+          </div>
+          <div class="stats" id="statsRow"></div>
+        </section>
+      </div>
+
+      <div class="empty empty--home" id="homeEmpty" hidden>
         <div class="empty__icon" data-mascot aria-hidden="true"></div>
-        <h2>Nothing tracked yet</h2>
-        <p>Tap the + to add your baby’s birthday, your anniversary, or the cat’s next deworming.</p>
+        <h2>Start with a date that matters</h2>
+        <p>Save a birthday, an anniversary, or your pet’s next care date.</p>
+        <button class="primary-button" id="emptyAddBtn" type="button">Add your first milestone</button>
       </div>
     </div>
 
-    <!-- ============ ALL (list) ============ -->
-    <div class="view" id="view-list" hidden>
+    <div id="view-list" hidden>
+      <label class="search" for="milestoneSearch">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+        <input id="milestoneSearch" type="search" placeholder="Search milestones" autocomplete="off" aria-label="Search milestones" />
+      </label>
       <nav class="segments" id="filters" aria-label="Filter by category"></nav>
-      <section class="list" id="list"></section>
+      <div class="list" id="list"></div>
       <div class="empty" id="empty" hidden>
-        <div class="empty__icon" data-mascot aria-hidden="true"></div>
-        <h2>No Milestones Yet</h2>
-        <p>Add your baby’s birthday, your anniversary, or the cat’s next deworming — anything worth remembering.</p>
+        <h2 id="emptyTitle">No milestones yet</h2>
+        <p id="emptyDescription"></p>
+        <button class="text-button" id="resetFiltersBtn" type="button" hidden>Clear search and filters</button>
       </div>
     </div>
   </main>
 
-  <button class="compose" id="addBtn" aria-label="New milestone">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-  </button>
-
-  <nav class="tabbar" id="tabbar" aria-label="Main navigation">
-    <button class="tab is-active" id="tabHome" data-tab="home" type="button" aria-current="page">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5M6 10v9a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-9"/></svg>
-      <span>Home</span>
-    </button>
-    <button class="tab" id="tabList" data-tab="list" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>
-      <span>All</span>
-    </button>
+  <nav class="tabbar" aria-label="Main navigation">
+    <div class="tabbar__inner">
+      <button class="tab" id="tabHome" type="button" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 10.5 12 3.75l8.5 6.75M6 9v10a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V9M10 20v-6h4v6"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="tab" id="tabList" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3.5v4m8-4v4m-8 7h2m4 0h2"/></svg>
+        <span>Milestones</span>
+      </button>
+      <button class="primary-button compose" id="addBtn" type="button" aria-label="Add milestone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Add</span>
+      </button>
+    </div>
   </nav>
+  <div class="toast" id="toast" role="status"></div>
 
-  <!-- Add / Edit sheet -->
-  <div class="scrim" id="scrim" hidden></div>
-  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
-    <div class="sheet__grabber"></div>
+  <dialog class="sheet" id="sheet" aria-labelledby="sheetTitle">
     <header class="sheet__nav">
-      <button class="linkbtn" id="cancelBtn" type="button">Cancel</button>
-      <h2 class="sheet__title" id="sheetTitle">New Milestone</h2>
-      <button class="linkbtn linkbtn--bold" id="saveBtn" type="button">Add</button>
+      <button class="text-button" id="cancelBtn" type="button">Cancel</button>
+      <h2 id="sheetTitle" tabindex="-1">New milestone</h2>
+      <button class="primary-button" id="saveBtn" type="submit" form="form">Save</button>
     </header>
 
-    <form class="form" id="form" novalidate>
-      <div class="group">
-        <div class="row">
-          <input class="row__input" id="fTitle" type="text" placeholder="Title" maxlength="60" required />
+    <form class="sheet__content" id="form" novalidate>
+      <p class="inline-message" id="formError" role="alert" hidden></p>
+      <label class="field" for="fTitle">
+        <span>Milestone name</span>
+        <input id="fTitle" type="text" placeholder="e.g. Our anniversary" maxlength="60" required />
+      </label>
+
+      <div class="field">
+        <span id="categoryLabel">Category</span>
+        <div class="picker" id="categoryChips" role="group" aria-labelledby="categoryLabel"></div>
+      </div>
+
+      <div class="field">
+        <label for="fMode">Track</label>
+        <select id="fMode" aria-describedby="modeHint"></select>
+        <span class="help" id="modeHint"></span>
+      </div>
+
+      <label class="field" for="fDate">
+        <span id="dateLabel">Date</span>
+        <input id="fDate" type="date" required />
+      </label>
+
+      <div class="field" id="intervalRow" hidden>
+        <label for="fIntervalNum">Repeats every</label>
+        <div class="stepper">
+          <input id="fIntervalNum" type="number" min="1" max="999" inputmode="numeric" value="6" />
+          <select id="fIntervalUnit" aria-label="Repeat interval unit">
+            <option value="days">days</option>
+            <option value="weeks">weeks</option>
+            <option value="months" selected>months</option>
+            <option value="years">years</option>
+          </select>
         </div>
       </div>
 
-      <p class="group__header">Category</p>
-      <div class="picker" id="categoryChips" role="radiogroup" aria-label="Category"></div>
+      <label class="field" for="fNotes">
+        <span>Notes <span class="optional">Optional</span></span>
+        <textarea id="fNotes" rows="3" placeholder="Add a detail you’ll want to remember" maxlength="200"></textarea>
+      </label>
 
-      <p class="group__header">Track</p>
-      <div class="picker picker--stack" id="modeChips" role="radiogroup" aria-label="Tracking mode"></div>
-      <p class="group__footer" id="modeHint"></p>
-
-      <div class="group" id="dateGroup">
-        <div class="row">
-          <span class="row__label" id="dateLabel">Date</span>
-          <input class="row__control" id="fDate" type="date" required />
-        </div>
-        <div class="row" id="intervalRow" hidden>
-          <span class="row__label">Repeats every</span>
-          <div class="stepper">
-            <input class="stepper__num" id="fIntervalNum" type="number" min="1" max="999" inputmode="numeric" value="6" />
-            <select class="stepper__unit" id="fIntervalUnit">
-              <option value="days">days</option>
-              <option value="weeks">weeks</option>
-              <option value="months" selected>months</option>
-              <option value="years">years</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <p class="group__header">Notes</p>
-      <div class="group">
-        <div class="row row--textarea">
-          <textarea class="row__input" id="fNotes" rows="3" placeholder="Vet name, brand, reminders…" maxlength="200"></textarea>
-        </div>
-      </div>
-
-      <div class="group" id="deleteGroup" hidden>
-        <button class="row row--action" id="deleteBtn" type="button">Delete Milestone</button>
-      </div>
+      <button class="text-button mark-done" id="markDoneBtn" type="button" hidden>Mark done today</button>
+      <button class="text-button danger" id="deleteBtn" type="button" hidden>Delete milestone</button>
     </form>
-  </section>
+  </dialog>
 
-  <!-- Settings sheet -->
-  <section class="sheet" id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
-    <div class="sheet__grabber"></div>
+  <dialog class="sheet" id="settingsSheet" aria-labelledby="settingsTitle">
     <header class="sheet__nav">
-      <span class="linkbtn" aria-hidden="true"></span>
-      <h2 class="sheet__title" id="settingsTitle">Settings</h2>
-      <button class="linkbtn linkbtn--bold" id="settingsDone" type="button">Done</button>
+      <h2 id="settingsTitle" tabindex="-1">Settings</h2>
+      <button class="primary-button" id="settingsDone" type="button">Done</button>
     </header>
 
-    <p class="group__header">Your name</p>
-    <div class="group">
-      <div class="row">
-        <input class="row__input" id="sName" type="text" placeholder="What should we call you?" maxlength="40" />
-      </div>
+    <div class="sheet__content">
+      <label class="field" for="sName">
+        <span>Your name</span>
+        <input id="sName" type="text" placeholder="What should we call you?" maxlength="40" autocomplete="given-name" />
+      </label>
+
+      <section class="settings-section" aria-labelledby="appearanceTitle">
+        <h3 id="appearanceTitle">Appearance</h3>
+        <div class="picker" id="themeChips" role="group" aria-labelledby="appearanceTitle"></div>
+      </section>
+
+      <section class="settings-section" aria-labelledby="accountTitle">
+        <h3 id="accountTitle">Account &amp; sync</h3>
+        <p class="help" id="syncStatus" role="status">Checking sync availability…</p>
+        <p class="help" id="cloudCount" hidden></p>
+        <form class="account-form" id="accountForm" hidden>
+          <label class="field">
+            <span>Email</span>
+            <input id="accountEmail" type="email" autocomplete="username" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input id="accountPassword" type="password" autocomplete="current-password" required />
+          </label>
+          <div class="account-actions">
+            <button class="primary-button" type="submit">Sign in</button>
+            <button class="text-button" id="createAccountBtn" type="button">Create account</button>
+            <button class="text-button" id="resetPasswordBtn" type="button">Reset password</button>
+          </div>
+        </form>
+        <div class="account-actions" id="verificationActions" hidden>
+          <button class="primary-button" id="checkEmailBtn" type="button">I verified my email</button>
+          <button class="text-button" id="resendEmailBtn" type="button">Resend email</button>
+        </div>
+        <div class="account-actions" id="accountActions" hidden>
+          <button class="settings-action" id="moveLocalBtn" type="button" hidden></button>
+          <button class="text-button" id="signOutBtn" type="button">Sign out</button>
+        </div>
+        <p class="settings-status" id="accountFeedback" role="status" hidden></p>
+      </section>
+
+      <section class="settings-section" aria-labelledby="backupTitle">
+        <h3 id="backupTitle">Your data</h3>
+        <p class="help" id="backupHint">Milestones are saved on this device. Keep a backup in Files or Drive so you can restore them on another phone.</p>
+        <div class="action-group">
+          <button class="settings-action" id="exportBtn" type="button">Save or share backup <span aria-hidden="true">↗</span></button>
+          <button class="settings-action" id="importBtn" type="button">Restore from backup <span aria-hidden="true">›</span></button>
+        </div>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+        <p class="settings-status" id="backupStatus" role="status" hidden></p>
+      </section>
+
+      <section class="settings-section" id="installSection" aria-labelledby="installTitle">
+        <h3 id="installTitle">Home screen</h3>
+        <p class="help" id="installHint"></p>
+        <button class="settings-action" id="installBtn" type="button" hidden>Install Ellie <span aria-hidden="true">↗</span></button>
+      </section>
+
+      <section class="settings-section" aria-labelledby="notificationsTitle">
+        <h3 id="notificationsTitle">Notifications</h3>
+        <p class="help" id="notifHint"></p>
+        <button class="settings-action" id="notifBtn" type="button">Enable notifications</button>
+      </section>
+
+      <section class="settings-section" aria-label="Delete data">
+        <button class="text-button danger" id="clearBtn" type="button">Delete all milestones</button>
+      </section>
     </div>
+  </dialog>
 
-    <p class="group__header">Appearance</p>
-    <div class="picker" id="themeChips" role="radiogroup" aria-label="Appearance"></div>
-
-    <p class="group__header">Notifications</p>
-    <div class="group">
-      <button class="row row--link" id="notifBtn" type="button">Enable notifications</button>
-    </div>
-    <p class="group__footer" id="notifHint"></p>
-
-    <p class="group__header">Backup</p>
-    <div class="group">
-      <button class="row row--link" id="exportBtn" type="button">Export backup</button>
-      <button class="row row--link" id="importBtn" type="button">Restore from backup</button>
-    </div>
-    <input type="file" id="importFile" accept="application/json,.json" hidden />
-
-    <p class="group__header">Data</p>
-    <div class="group">
-      <button class="row row--action" id="clearBtn" type="button">Delete all milestones</button>
-    </div>
-
-    <p class="group__footer">Everything is stored privately on this device — nothing is uploaded. Back up regularly: clearing the app or your browser data erases your milestones.</p>
-  </section>
-
-  <script src="app.js?v=15"></script>
+  <script src="sync-config.js?v=17"></script>
+  <script src="vendor/firebase-browser.min.js?v=17"></script>
+  <script src="sync.js?v=17"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

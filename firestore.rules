@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isVerifiedOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+
+    function isMilestone(record) {
+      return record.keys().hasAll(['id', 'item', 'changed_at', 'operation'])
+        && record.keys().hasOnly(['id', 'item', 'changed_at', 'operation'])
+        && record.id is string && record.id.size() > 0 && record.id.size() <= 120
+        && record.changed_at is int && record.changed_at >= 0
+        && record.operation is string && record.operation.size() == 36
+        && (record.item == null || (
+          record.item is map
+          && record.item.keys().hasAll(['id', 'title', 'date'])
+          && record.item.id == record.id
+          && record.item.title is string
+          && record.item.date is string
+        ));
+    }
+
+    match /ellieAccounts/{uid}/milestones/{recordId} {
+      allow read: if isVerifiedOwner(uid);
+      allow create, update: if isVerifiedOwner(uid) && isMilestone(request.resource.data);
+    }
+  }
+}

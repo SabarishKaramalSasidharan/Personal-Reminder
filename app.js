@@ -63,11 +63,11 @@ const LOGO = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria
 </svg>`;
 
 const CATEGORIES = [
-  { id: 'baby',        label: 'Baby',        accent: 'var(--c-baby)',        defaultMode: 'age' },
-  { id: 'anniversary', label: 'Anniversary', accent: 'var(--c-anniversary)', defaultMode: 'anniversary' },
-  { id: 'cat',         label: 'Pets',        accent: 'var(--c-cat)',         defaultMode: 'recurring' },
-  { id: 'family',      label: 'Family',      accent: 'var(--c-family)',      defaultMode: 'age' },
-  { id: 'other',       label: 'Other',       accent: 'var(--c-other)',       defaultMode: 'countdown' },
+  { id: 'baby',        label: 'Baby',        accent: 'var(--baby)',        defaultMode: 'age' },
+  { id: 'anniversary', label: 'Anniversary', accent: 'var(--anniversary)', defaultMode: 'anniversary' },
+  { id: 'cat',         label: 'Pets',        accent: 'var(--cat)',         defaultMode: 'recurring' },
+  { id: 'family',      label: 'Family',      accent: 'var(--family)',      defaultMode: 'age' },
+  { id: 'other',       label: 'Other',       accent: 'var(--other)',       defaultMode: 'countdown' },
 ];
 
 const MODES = [
@@ -91,9 +91,12 @@ function today() {
 }
 
 function parseDate(str) {
-  if (!str) return null;
-  const [y, m, d] = str.split('-').map(Number);
-  return new Date(y, m - 1, d);
+  if (typeof str !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const [year, month, day] = str.split('-').map(Number);
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(0, 0, 0, 0);
+  return year > 0 && date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day ? date : null;
 }
 
 const isoDate = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -105,13 +108,13 @@ function daysInMonth(year, monthIndex) {
 function diffYMD(from, to) {
   let years = to.getFullYear() - from.getFullYear();
   let months = to.getMonth() - from.getMonth();
-  let days = to.getDate() - from.getDate();
-  if (days < 0) {
+  let anchor = addInterval(from, years * 12 + months, 'months');
+  if (anchor > to) {
     months -= 1;
-    days += daysInMonth(to.getFullYear(), to.getMonth() - 1);
+    anchor = addInterval(from, years * 12 + months, 'months');
   }
   if (months < 0) { years -= 1; months += 12; }
-  return { years, months, days };
+  return { years, months, days: daysBetween(anchor, to) };
 }
 
 function daysBetween(a, b) { return Math.round((b - a) / DAY); }
@@ -165,7 +168,7 @@ function computeView(entry) {
   const t = today();
   const view = {
     accent: cat.accent, icon: iconFor(entry.category), title: entry.title,
-    sub: '', valueMain: '', valueLabel: '', state: 'normal', sortKey: Infinity,
+    sub: '', nextDate: null, valueMain: '', valueLabel: '', state: 'normal', sortKey: Infinity,
   };
   if (!anchor) { view.valueMain = '—'; return view; }
 
@@ -175,7 +178,8 @@ function computeView(entry) {
       const untilBday = daysBetween(t, next);
       view.valueMain = fmtYMD(diffYMD(anchor, t), 3);
       view.valueLabel = 'old';
-      view.sub = `Born ${fmtDate(anchor)} · 🎂 ${untilBday === 0 ? 'today!' : 'in ' + fmtSpan(t, next)}`;
+      view.sub = `Birthday · ${fmtDate(next)}`;
+      view.nextDate = next;
       view.sortKey = untilBday;
       if (untilBday <= 14) view.state = 'soon';
       break;
@@ -186,7 +190,8 @@ function computeView(entry) {
       const yrs = diffYMD(anchor, t).years;
       view.valueMain = yrs + (yrs === 1 ? ' yr' : ' yrs');
       view.valueLabel = 'so far';
-      view.sub = `${fmtDate(anchor)} · next ${until === 0 ? 'today!' : 'in ' + fmtSpan(t, next)}`;
+      view.sub = `Anniversary · ${fmtDate(next)}`;
+      view.nextDate = next;
       view.sortKey = until;
       if (until <= 14) view.state = 'soon';
       break;
@@ -197,7 +202,8 @@ function computeView(entry) {
       const due = addInterval(anchor, num, unit);
       const untilDue = daysBetween(t, due);
       view.sortKey = untilDue;
-      view.sub = `Last ${fmtDate(anchor)} · every ${num} ${num === 1 ? unit.slice(0, -1) : unit} · next ${fmtDate(due)}`;
+      view.sub = `Due ${fmtDate(due)}`;
+      view.nextDate = due;
       if (untilDue < 0) { view.state = 'due'; view.valueMain = fmtSpan(due, t) + ' late'; view.valueLabel = 'overdue'; }
       else if (untilDue === 0) { view.state = 'due'; view.valueMain = 'today'; view.valueLabel = 'due now'; }
       else { if (untilDue <= 14) view.state = 'soon'; view.valueMain = 'in ' + fmtSpan(t, due); view.valueLabel = 'next due'; }
@@ -207,6 +213,7 @@ function computeView(entry) {
       const until = daysBetween(t, anchor);
       view.sortKey = until;
       view.sub = fmtDate(anchor);
+      view.nextDate = anchor;
       if (until < 0) { view.valueMain = fmtSpan(anchor, t) + ' ago'; view.valueLabel = 'passed'; }
       else if (until === 0) { view.state = 'due'; view.valueMain = 'today'; view.valueLabel = "it's here"; }
       else { if (until <= 14) view.state = 'soon'; view.valueMain = 'in ' + fmtSpan(t, anchor); view.valueLabel = 'to go'; }
@@ -225,213 +232,223 @@ function computeView(entry) {
   return view;
 }
 
-/* ---------------- Storage ---------------- */
+/* ---------------- Storage and state ---------------- */
 
 const SETTINGS_KEY = 'milestones.settings';
+const THEMES = ['auto', 'light', 'dark'];
+const UNITS = ['days', 'weeks', 'months', 'years'];
+const $ = selector => document.querySelector(selector);
 
-function load() {
-  try { const raw = localStorage.getItem(STORE_KEY); return raw ? JSON.parse(raw) : []; }
-  catch { return []; }
-}
-function save(items) { localStorage.setItem(STORE_KEY, JSON.stringify(items)); }
-
-function loadSettings() {
-  try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch { return {}; }
-}
-function saveSettings() { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); }
-
-let state = { items: load(), filter: 'all', view: 'home', settings: loadSettings(), editingId: null, draft: null };
-
-/* ---------------- Theme + greeting ---------------- */
-
-const THEMES = [{ id: 'auto', label: 'Auto' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' }];
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
-
-function resolvedDark(theme) {
-  return theme === 'dark' || (theme !== 'light' && prefersDark.matches);
-}
-function applyTheme(theme) {
-  const root = document.documentElement;
-  if (theme === 'light' || theme === 'dark') root.setAttribute('data-theme', theme);
-  else root.removeAttribute('data-theme');
-  const meta = document.getElementById('themeColorMeta');
-  if (meta) meta.content = resolvedDark(theme) ? '#131f24' : '#ffffff';
-}
-prefersDark.addEventListener('change', () => applyTheme(state.settings.theme || 'auto'));
-
-function greeting() {
-  const h = new Date().getHours();
-  const g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const name = (state.settings.name || '').trim();
-  return name ? `${g}, ${name}` : g;
+function readStorage(key, fallback) {
+  try {
+    const result = localStorage.getItem(key);
+    return result === null ? fallback : JSON.parse(result);
+  } catch {
+    showStorageWarning('Ellie couldn’t read saved data on this device. A backup can help you recover your milestones.');
+    return fallback;
+  }
 }
 
-/* ---------------- Rendering ---------------- */
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    showStorageWarning('Ellie couldn’t save to this device. Check your browser storage and try again.');
+    return false;
+  }
+}
 
-const $ = sel => document.querySelector(sel);
-const listEl = $('#list');
-const emptyEl = $('#empty');
-const filtersEl = $('#filters');
+function showStorageWarning(message) {
+  $('#storageWarning').textContent = message;
+  $('#storageWarning').hidden = false;
+}
 
-const HERO = {
-  home: {
-    title: () => greeting(),
-    sub: () => today().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }),
-    compact: 'Ellie',
-  },
-  list: {
-    title: () => 'All',
-    sub: () => { const n = state.items.length; return `${n} ${n === 1 ? 'milestone' : 'milestones'} tracked`; },
-    compact: 'All',
-  },
+function deviceItems() {
+  const items = readStorage(STORE_KEY, []);
+  return Array.isArray(items) ? items : [];
+}
+
+const state = {
+  items: deviceItems(), settings: readStorage(SETTINGS_KEY, {}) || {},
+  filter: 'all', search: '', view: 'home', editingId: null, category: 'baby',
+  featuredId: null,
 };
+let sync = null;
+
+function updateItems(transform) {
+  if (sync?.signedIn) return sync.updateItems(transform);
+  const items = transform(deviceItems());
+  if (!writeStorage(STORE_KEY, items)) return false;
+  state.items = items;
+  return true;
+}
+
+function updateSettings(changes) {
+  const next = { ...state.settings, ...changes };
+  if (!writeStorage(SETTINGS_KEY, next)) return false;
+  state.settings = next;
+  return true;
+}
+
+const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme() {
+  const theme = state.settings.theme;
+  const root = document.documentElement;
+  if (theme === 'dark' || theme === 'light') root.dataset.theme = theme;
+  else delete root.dataset.theme;
+  const dark = theme === 'dark' || (theme !== 'light' && prefersDark.matches);
+  $('#themeColorMeta').content = dark ? '#181e19' : '#f7f6f0';
+}
+prefersDark.addEventListener('change', applyTheme);
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+
+let toastTimer;
+function announce(message) {
+  $('#toast').textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('#toast').textContent = ''; }, 4200);
+}
+
+/* ---------------- Dashboard and milestone list ---------------- */
 
 function renderHero() {
-  const h = HERO[state.view];
-  $('#heroTitle').textContent = h.title();
-  $('#heroSub').textContent = h.sub();
-  $('#compactTitle').textContent = h.compact;
+  if (state.view === 'home') {
+    const hour = new Date().getHours();
+    const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    const name = typeof state.settings.name === 'string' ? state.settings.name.trim() : '';
+    $('#heroTitle').textContent = name ? `${greeting}, ${name}` : greeting;
+    $('#heroSub').textContent = today().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  } else {
+    $('#heroTitle').textContent = 'Milestones';
+    $('#heroSub').textContent = `${state.items.length} saved`;
+  }
 }
 
-/* Build a card button element from an entry + its computed view */
+function categoryColors(element, category) {
+  element.style.setProperty('--category-ink', category.accent);
+  element.style.setProperty('--category-bg', category.accent.replace(')', '-bg)'));
+}
+
 function makeCard(it, view) {
   const card = document.createElement('button');
-  card.className = 'card';
   card.type = 'button';
-  card.style.setProperty('--accent', view.accent);
-  card.setAttribute('aria-label', `Edit ${view.title}`);
+  card.className = 'card';
+  card.dataset.entry = it.id;
+  categoryColors(card, catById(it.category));
 
-  const valClass = view.state === 'due' ? ' card__value--due' : view.state === 'soon' ? ' card__value--soon' : '';
-  const badge = view.state === 'due' ? '<span class="badge badge--due">Due</span>'
-              : view.state === 'soon' ? '<span class="badge badge--soon">Soon</span>' : '';
-
+  const status = view.state !== 'normal'
+    ? `<span class="badge badge--${view.state}">${view.state === 'due' ? 'Due' : 'Soon'}</span>`
+    : '';
   card.innerHTML = `
-    <span class="icon-badge"><svg viewBox="0 0 24 24">${view.icon}</svg></span>
+    <span class="icon-badge" aria-hidden="true"><svg viewBox="0 0 24 24">${view.icon}</svg></span>
     <span class="card__body">
-      <span class="card__title">${escapeHtml(view.title)}</span>
+      <span class="card__title">${escapeHtml(it.title)}</span>
       <span class="card__sub">${escapeHtml(view.sub)}</span>
     </span>
     <span class="card__trail">
-      <span class="card__value-stack">
-        ${badge}
-        <span class="card__value${valClass}">
-          <span class="card__value-main">${escapeHtml(view.valueMain)}</span>
-          <span class="card__value-label">${escapeHtml(view.valueLabel)}</span>
-        </span>
+      ${status}
+      <span class="card__value card__value--${view.state}">
+        <span class="card__value-main">${escapeHtml(view.valueMain)}</span>
+        <span class="card__value-label">${escapeHtml(view.valueLabel)}</span>
       </span>
-      <span class="chevron"><svg viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></span>
-    </span>`;
+    </span>
+    <span class="chevron" aria-hidden="true"><svg viewBox="0 0 9 14"><path d="m2 2 5 5-5 5"/></svg></span>`;
   card.addEventListener('click', () => openSheet(it.id));
   return card;
 }
 
-/* ---- Dashboard (home) ---- */
+function renderFeature(feature) {
+  const button = $('#featuredMilestone');
+  button.hidden = !feature;
+  state.featuredId = feature?.it.id ?? null;
+  if (!feature) return;
+  const { it, view } = feature;
+  const date = view.nextDate;
+  const timing = view.sortKey === 0 ? 'Today'
+    : view.sortKey < 0 ? `${fmtSpan(date, today())} overdue`
+    : `In ${view.sortKey} ${view.sortKey === 1 ? 'day' : 'days'}`;
+  const label = view.sortKey < 0 ? 'Overdue' : view.sortKey === 0 ? 'Happening today' : 'Next milestone';
+  const detail = {
+    age: `Birthday · ${view.valueMain} old now`,
+    anniversary: `Anniversary · ${view.valueMain} so far`,
+    recurring: `${catById(it.category).label} · Repeating reminder`,
+    countdown: catById(it.category).label,
+  }[it.mode] || '';
+  button.innerHTML = `
+    <span class="feature__copy">
+      <span class="feature__label">${label}</span>
+      <span class="feature__title">${escapeHtml(it.title)}</span>
+      <span class="feature__detail">${escapeHtml(detail)}</span>
+      <span class="feature__timing">${escapeHtml(timing)}
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+      </span>
+    </span>
+    <span class="ticket" aria-label="${escapeHtml(fmtDate(date))}">
+      <span class="ticket__month">${escapeHtml(date.toLocaleDateString(undefined, { month: 'short' }))}</span>
+      <span class="ticket__day">${date.getDate()}</span>
+      <span class="ticket__weekday">${escapeHtml(date.toLocaleDateString(undefined, { weekday: 'short' }))}</span>
+    </span>`;
+}
+
 function renderHome() {
-  const withViews = state.items
-    .map(it => ({ it, view: computeView(it) }))
+  const entries = state.items.map(it => ({ it, view: computeView(it) }))
     .sort((a, b) => a.view.sortKey - b.view.sortKey);
+  const attention = entries.filter(({ view }) => view.state === 'due' || view.state === 'soon');
+  const upcoming = entries.filter(({ view }) => view.nextDate && view.sortKey >= 0);
+  const feature = attention.find(({ view }) => view.state === 'due') || upcoming[0];
+  const additional = upcoming.filter(entry => entry !== feature && entry.view.state === 'normal').slice(0, 2);
+  const urgent = attention.filter(entry => entry !== feature);
+  $('#homeEmpty').hidden = entries.length > 0;
+  $('#overviewSection').hidden = entries.length === 0;
+  renderFeature(feature);
 
-  const hasAny = withViews.length > 0;
-  $('#homeEmpty').hidden = hasAny;
-  $('#overviewSection').hidden = !hasAny;
+  $('#attentionSection').hidden = urgent.length === 0;
+  $('#attentionCount').textContent = urgent.length;
+  $('#attentionList').replaceChildren(...urgent.map(({ it, view }) => makeCard(it, view)));
+  $('#upnextSection').hidden = additional.length === 0;
+  $('#upnextTitle').textContent = feature && feature.view.sortKey < 0 ? 'Coming up' : 'Also coming up';
+  $('#upnextList').replaceChildren(...additional.map(({ it, view }) => makeCard(it, view)));
 
-  // Needs attention: overdue + due-soon
-  const attention = withViews.filter(x => x.view.state === 'due' || x.view.state === 'soon');
-  const attentionIds = new Set(attention.map(x => x.it.id));
-  const attSection = $('#attentionSection');
-  const attList = $('#attentionList');
-  attList.innerHTML = '';
-  attSection.hidden = attention.length === 0;
-  attention.forEach(({ it, view }) => attList.appendChild(makeCard(it, view)));
-
-  // Up next: soonest upcoming not already flagged (positive, finite countdown)
-  const upnext = withViews
-    .filter(x => !attentionIds.has(x.it.id) && isFinite(x.view.sortKey) && x.view.sortKey >= 0)
-    .slice(0, 3);
-  const upSection = $('#upnextSection');
-  const upList = $('#upnextList');
-  upList.innerHTML = '';
-  upSection.hidden = upnext.length === 0;
-  upnext.forEach(({ it, view }) => upList.appendChild(makeCard(it, view)));
-
-  renderStats(withViews, attention);
+  const stats = [
+    [entries.length, 'Milestones saved'],
+    [upcoming.filter(({ view }) => view.sortKey <= 31).length, 'Next 31 days'],
+  ];
+  // Keep the children’s ages and anniversaries visible alongside the upcoming schedule.
+  entries.filter(({ it }) => it.mode === 'anniversary' || (it.mode === 'age' && it.category === 'baby'))
+    .slice(0, 4)
+    .forEach(({ it, view }) => stats.push([view.valueMain, it.title, view.accent]));
+  const row = $('#statsRow');
+  row.replaceChildren(...stats.map(([value, label, accent]) => {
+    const tile = document.createElement('div');
+    tile.className = 'stat';
+    if (accent) tile.style.setProperty('--stat-accent', accent);
+    tile.innerHTML = `<p class="stat__num">${escapeHtml(value)}</p><p class="stat__label">${escapeHtml(label)}</p>`;
+    return tile;
+  }));
   updateBadge(attention.length);
   maybeNudge(attention);
 }
 
-function statTile(num, label, accent) {
-  const el = document.createElement('div');
-  el.className = 'stat';
-  if (accent) el.style.setProperty('--stat-accent', accent);
-  el.innerHTML = `<div class="stat__num">${escapeHtml(num)}</div><div class="stat__label">${escapeHtml(label)}</div>`;
-  return el;
-}
-
-function renderStats(withViews, attention) {
-  const row = $('#statsRow');
-  row.innerHTML = '';
-  const t = today();
-
-  // Total tracked
-  row.appendChild(statTile(String(state.items.length), 'Tracked'));
-
-  // Needs attention count (only when there is something)
-  if (attention.length) {
-    row.appendChild(statTile(String(attention.length), 'Need attention', 'var(--red)'));
-  }
-
-  // Soonest upcoming event (positive, finite countdown)
-  const next = withViews.find(x => isFinite(x.view.sortKey) && x.view.sortKey >= 0);
-  if (next) {
-    const d = next.view.sortKey;
-    row.appendChild(statTile(d === 0 ? 'Today' : `${d}d`, 'Next event'));
-  }
-
-  // Events coming up in the next 31 days
-  const thisMonth = withViews.filter(x => isFinite(x.view.sortKey) && x.view.sortKey >= 0 && x.view.sortKey <= 31).length;
-  row.appendChild(statTile(String(thisMonth), 'Next 31 days'));
-
-  // Featured: first baby age
-  const baby = state.items.find(i => i.mode === 'age' && parseDate(i.date));
-  if (baby) {
-    row.appendChild(statTile(fmtYMD(diffYMD(parseDate(baby.date), t), 2), baby.title, catById(baby.category).accent));
-  }
-
-  // Featured: first anniversary (years)
-  const anniv = state.items.find(i => i.mode === 'anniversary' && parseDate(i.date));
-  if (anniv) {
-    const yrs = diffYMD(parseDate(anniv.date), t).years;
-    row.appendChild(statTile(`${yrs} ${yrs === 1 ? 'yr' : 'yrs'}`, anniv.title, catById(anniv.category).accent));
-  }
-}
-
-/* ---- All (list) ---- */
-function renderFilters() {
-  const cats = [{ id: 'all', label: 'All' }, ...CATEGORIES];
-  filtersEl.innerHTML = '';
-  cats.forEach(c => {
-    const btn = document.createElement('button');
-    btn.className = 'seg';
-    btn.textContent = c.label;
-    btn.setAttribute('aria-pressed', String(state.filter === c.id));
-    btn.addEventListener('click', () => { state.filter = c.id; renderList(); });
-    filtersEl.appendChild(btn);
-  });
-}
-
 function renderList() {
-  renderFilters();
+  const search = state.search.trim().toLocaleLowerCase();
   const items = state.items
     .filter(it => state.filter === 'all' || it.category === state.filter)
+    .filter(it => !search || [it.title, it.notes].some(text => typeof text === 'string' && text.toLocaleLowerCase().includes(search)))
     .map(it => ({ it, view: computeView(it) }))
     .sort((a, b) => a.view.sortKey - b.view.sortKey);
-
-  listEl.innerHTML = '';
-  emptyEl.hidden = state.items.length > 0;
-  items.forEach(({ it, view }) => listEl.appendChild(makeCard(it, view)));
+  $('#list').replaceChildren(...items.map(({ it, view }) => makeCard(it, view)));
+  $('#empty').hidden = items.length > 0;
+  const hasFilter = Boolean(search || state.filter !== 'all');
+  $('#emptyTitle').textContent = hasFilter ? 'No matches' : 'No milestones yet';
+  $('#emptyDescription').textContent = hasFilter ? 'Try a different name or category.' : 'Tap Add to save a date.';
+  $('#resetFiltersBtn').hidden = !hasFilter;
+  $('#filters').querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.category === state.filter)));
 }
 
-/* Re-render whichever views are present + the hero */
 function render() {
   renderHero();
   renderHome();
@@ -442,377 +459,578 @@ function setTab(view) {
   state.view = view;
   $('#view-home').hidden = view !== 'home';
   $('#view-list').hidden = view !== 'list';
-  $('#tabHome').classList.toggle('is-active', view === 'home');
-  $('#tabList').classList.toggle('is-active', view === 'list');
   $('#tabHome').setAttribute('aria-current', view === 'home' ? 'page' : 'false');
   $('#tabList').setAttribute('aria-current', view === 'list' ? 'page' : 'false');
-  $('#homeBrand').hidden = view !== 'home';
   renderHero();
   window.scrollTo(0, 0);
-  topbar.classList.remove('is-scrolled');
 }
 
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-/* ---------------- Add / Edit sheet ---------------- */
+/* ---------------- Add, edit and repeat ---------------- */
 
 const sheet = $('#sheet');
-const scrim = $('#scrim');
+const form = $('#form');
+const modeField = $('#fMode');
+modeField.replaceChildren(...MODES.map(mode => new Option(mode.label, mode.id)));
 
-function buildChips(container, options, current, onPick, kind) {
-  container.innerHTML = '';
-  options.forEach(o => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip';
-    btn.setAttribute('role', 'radio');
-    btn.setAttribute('aria-checked', String(o.id === current));
-    if (kind === 'category') {
-      btn.style.setProperty('--accent', o.accent);
-      btn.innerHTML = `<span class="chip__dot"><svg viewBox="0 0 24 24">${iconFor(o.id)}</svg></span><span>${o.label}</span>`;
-    } else {
-      btn.style.setProperty('--accent', catById(state.draft.category).accent);
-      btn.textContent = o.label;
+function buttonChoices(container, options, onPick, showIcons = false) {
+  container.replaceChildren(...options.map(option => {
+    const button = document.createElement('button');
+    button.className = 'chip';
+    button.type = 'button';
+    button.dataset.choice = option.id;
+    button.textContent = option.label;
+    if (showIcons) {
+      categoryColors(button, option);
+      button.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${iconFor(option.id)}</svg>`);
     }
-    btn.addEventListener('click', () => onPick(o.id));
-    container.appendChild(btn);
-  });
+    button.addEventListener('click', () => onPick(option.id));
+    return button;
+  }));
+}
+
+function showChoice(container, selected) {
+  container.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.choice === selected)));
 }
 
 function syncModeUI() {
-  const mode = state.draft.mode;
-  const meta = MODES.find(m => m.id === mode);
-  $('#modeHint').textContent = meta ? meta.hint : '';
+  const mode = modeField.value;
+  const labels = { age: 'Birth date', recurring: 'Last done on' };
+  $('#dateLabel').textContent = labels[mode] || 'Milestone date';
+  $('#modeHint').textContent = MODES.find(m => m.id === mode)?.hint || '';
   $('#intervalRow').hidden = mode !== 'recurring';
-  const labels = { age: 'Birth date', anniversary: 'The date', recurring: 'Last done on', countdown: 'The date', elapsed: 'The date' };
-  $('#dateLabel').textContent = labels[mode] || 'Date';
+  $('#markDoneBtn').hidden = !(state.editingId && mode === 'recurring');
+}
+
+function clearFormError() {
+  $('#formError').hidden = true;
+  form.querySelectorAll('[aria-invalid]').forEach(field => field.removeAttribute('aria-invalid'));
+}
+
+function formError(message, field) {
+  const feedback = $('#formError');
+  feedback.textContent = message;
+  feedback.hidden = false;
+  if (field) {
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+  } else {
+    form.scrollTop = 0;
+  }
 }
 
 function openSheet(id) {
-  const editing = id ? state.items.find(i => i.id === id) : null;
-  state.editingId = editing ? id : null;
+  const editing = id ? state.items.find(item => item.id === id) : null;
+  if (id && !editing) return;
+  state.editingId = editing?.id ?? null;
+  state.category = catById(editing?.category || (state.view === 'list' && state.filter !== 'all' ? state.filter : 'baby')).id;
+  form.reset();
+  clearFormError();
+  $('#sheetTitle').textContent = editing ? 'Edit milestone' : 'New milestone';
+  $('#fTitle').value = editing?.title || '';
+  $('#fDate').value = editing?.date || '';
+  $('#fNotes').value = editing?.notes || '';
+  $('#fIntervalNum').value = editing?.intervalNum || 6;
+  $('#fIntervalUnit').value = UNITS.includes(editing?.intervalUnit) ? editing.intervalUnit : 'months';
+  modeField.value = MODES.some(mode => mode.id === editing?.mode) ? editing.mode : catById(state.category).defaultMode;
+  $('#deleteBtn').hidden = !editing;
+  showChoice($('#categoryChips'), state.category);
+  syncModeUI();
+  sheet.showModal();
+  form.scrollTop = 0;
+  $('#sheetTitle').focus();
+}
 
-  if (editing) {
-    state.draft = { category: editing.category, mode: editing.mode };
-    $('#sheetTitle').textContent = 'Edit Milestone';
-    $('#saveBtn').textContent = 'Save';
-    $('#fTitle').value = editing.title;
-    $('#fDate').value = editing.date;
-    $('#fNotes').value = editing.notes || '';
-    $('#fIntervalNum').value = editing.intervalNum || 6;
-    $('#fIntervalUnit').value = editing.intervalUnit || 'months';
-    $('#deleteGroup').hidden = false;
-  } else {
-    const defCat = 'baby';
-    state.draft = { category: defCat, mode: catById(defCat).defaultMode };
-    $('#sheetTitle').textContent = 'New Milestone';
-    $('#saveBtn').textContent = 'Add';
-    $('#form').reset();
-    $('#fIntervalNum').value = 6;
-    $('#fIntervalUnit').value = 'months';
-    $('#deleteGroup').hidden = true;
+function pickCategory(category) {
+  if (modeField.value === catById(state.category).defaultMode) modeField.value = catById(category).defaultMode;
+  state.category = category;
+  showChoice($('#categoryChips'), category);
+  syncModeUI();
+}
+
+function saveDraft(message) {
+  clearFormError();
+  const titleField = $('#fTitle');
+  const dateField = $('#fDate');
+  const intervalField = $('#fIntervalNum');
+  const title = titleField.value.trim();
+  const date = dateField.value;
+  const intervalNum = intervalField.valueAsNumber;
+  if (!title) return formError('Enter a milestone name.', titleField);
+  const parsed = parseDate(date);
+  if (!parsed) return formError('Choose a valid date.', dateField);
+  if (modeField.value === 'recurring' && (!Number.isInteger(intervalNum) || intervalNum < 1 || intervalNum > 999)) {
+    return formError('Enter a repeat interval from 1 to 999.', intervalField);
   }
-
-  buildChips($('#categoryChips'), CATEGORIES, state.draft.category, pickCategory, 'category');
-  buildChips($('#modeChips'), MODES, state.draft.mode, pickMode, 'mode');
-  syncModeUI();
-
-  scrim.hidden = false;
-  sheet.hidden = false;
-  document.body.style.overflow = 'hidden';
-  if (!editing) setTimeout(() => $('#fTitle').focus(), 350);
-}
-
-function closeSheet() {
-  sheet.hidden = true;
-  scrim.hidden = true;
-  document.body.style.overflow = '';
-  state.editingId = null;
-}
-
-function pickCategory(catId) {
-  const prevDefault = catById(state.draft.category).defaultMode;
-  state.draft.category = catId;
-  if (state.draft.mode === prevDefault) state.draft.mode = catById(catId).defaultMode;
-  buildChips($('#categoryChips'), CATEGORIES, state.draft.category, pickCategory, 'category');
-  buildChips($('#modeChips'), MODES, state.draft.mode, pickMode, 'mode');
-  syncModeUI();
-}
-
-function pickMode(modeId) {
-  state.draft.mode = modeId;
-  buildChips($('#modeChips'), MODES, state.draft.mode, pickMode, 'mode');
-  syncModeUI();
-}
-
-function saveDraft() {
-  const title = $('#fTitle').value.trim();
-  const date = $('#fDate').value;
-  if (!title) { $('#fTitle').focus(); return; }
-  if (!date) { $('#fDate').focus(); return; }
 
   const base = {
-    title, date,
-    category: state.draft.category,
-    mode: state.draft.mode,
-    notes: $('#fNotes').value.trim(),
-    intervalNum: Math.max(1, Number($('#fIntervalNum').value) || 1),
-    intervalUnit: $('#fIntervalUnit').value,
+    title, date, category: state.category, mode: modeField.value, notes: $('#fNotes').value.trim(),
+    intervalNum: Number.isInteger(intervalNum) ? intervalNum : 1, intervalUnit: $('#fIntervalUnit').value,
   };
-
-  if (state.editingId) {
-    const idx = state.items.findIndex(i => i.id === state.editingId);
-    if (idx > -1) state.items[idx] = { ...state.items[idx], ...base };
-  } else {
-    state.items.push({ id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), createdAt: Date.now(), ...base });
-  }
-  save(state.items);
-  closeSheet();
+  const editing = state.editingId;
+  const saved = updateItems(items => editing
+    ? items.map(item => item.id === editing ? { ...item, ...base } : item)
+    : [...items, { id: newId(), createdAt: Date.now(), ...base }]);
+  if (!saved) return formError('Your changes couldn’t be saved. Please try again.');
+  sheet.close();
   render();
+  restoreEditorFocus(editing);
+  announce(message || (editing ? 'Milestone updated' : 'Milestone added'));
+}
+
+function newId() {
+  return globalThis.crypto?.randomUUID?.() || `m_${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
+}
+
+function restoreEditorFocus(id) {
+  const candidates = state.view === 'home' ? $('#view-home') : $('#view-list');
+  const card = id && [...candidates.querySelectorAll('.card')].find(button => button.dataset.entry === id);
+  (card || (id && state.featuredId === id ? $('#featuredMilestone') : $('#addBtn'))).focus({ preventScroll: true });
 }
 
 function deleteDraft() {
-  if (!state.editingId) return;
-  if (!confirm('Delete this milestone? This cannot be undone.')) return;
-  state.items = state.items.filter(i => i.id !== state.editingId);
-  save(state.items);
-  closeSheet();
+  const id = state.editingId;
+  if (!id || !confirm('Delete this milestone?')) return;
+  if (!updateItems(items => items.filter(item => item.id !== id))) {
+    return formError('The milestone couldn’t be deleted. Please try again.');
+  }
+  sheet.close();
   render();
+  restoreEditorFocus();
+  announce('Milestone deleted');
 }
 
-/* ---------------- Notifications (on-device only — no server, no account) ---------------- */
+/* ---------------- Settings, home-screen install and backup ---------------- */
 
-// App icon badge: count of items needing attention. Checked each time the app renders.
-function updateBadge(count) {
-  if (!('setAppBadge' in navigator)) return;
-  if (count > 0) navigator.setAppBadge(count).catch(() => {});
-  else if ('clearAppBadge' in navigator) navigator.clearAppBadge().catch(() => {});
+const settings = $('#settingsSheet');
+const storage = navigator.storage;
+let backupMessage = '';
+let backupError = false;
+let installPrompt = null;
+let accountBusy = false;
+
+function refreshSettings() {
+  showChoice($('#themeChips'), THEMES.includes(state.settings.theme) ? state.settings.theme : 'auto');
+  refreshInstall();
+  refreshNotifications();
+  refreshAccount();
+  refreshBackup();
+  $('#clearBtn').disabled = state.items.length === 0;
 }
 
-function notifSupported() { return 'Notification' in window; }
+function refreshInstall() {
+  const installed = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const appleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  $('#installBtn').hidden = installed || !installPrompt;
+  $('#installHint').textContent = installed ? 'Ellie is running from your home screen.'
+    : installPrompt ? 'Open Ellie from your home screen and use it offline.'
+    : appleMobile ? 'In Safari, open Share, choose Add to Home Screen, then turn on Open as Web App if that option appears.'
+    : 'On your phone, open Ellie in Chrome and choose Install or Add to Home screen from the browser menu.';
+}
 
-// Shows a notification banner via the service worker (works for installed PWAs on iOS 16.4+).
-function showNudge(title, body) {
-  const opts = { body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'ellie-nudge' };
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.ready.then(reg => reg.showNotification(title, opts)).catch(() => {
-      try { new Notification(title, opts); } catch {}
-    });
-  } else {
-    try { new Notification(title, opts); } catch {}
+function setBackupStatus(message, isError = false) {
+  backupMessage = message;
+  backupError = isError;
+  refreshBackup();
+}
+
+function refreshBackup() {
+  $('#backupHint').textContent = sync?.signedIn
+    ? 'Your account syncs your milestones across phones. Save a separate backup in Files or Drive for safekeeping.'
+    : 'Your milestones are saved on this device. Save a backup in Files or Drive to recover them if browser data is cleared.';
+  const status = $('#backupStatus');
+  const last = state.settings.lastBackup;
+  status.textContent = backupMessage || (typeof last === 'string' && parseDate(last) ? `Last backup prepared ${fmtDate(parseDate(last))}` : '');
+  status.hidden = !status.textContent;
+  status.toggleAttribute('data-error', backupError);
+}
+
+async function exportData() {
+  const payload = JSON.stringify({
+    app: 'milestones', version: 1, exportedAt: new Date().toISOString(), items: state.items,
+    settings: { name: state.settings.name, theme: state.settings.theme },
+  }, null, 2);
+  const name = `ellie-backup-${isoDate(today())}.json`;
+  const file = new File([payload], name, { type: 'application/json' });
+  try {
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Ellie backup' });
+      setBackupStatus('Backup shared.');
+    } else {
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = name;
+      settings.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      setBackupStatus('Backup download requested.');
+    }
+    updateSettings({ lastBackup: isoDate(today()) });
+  } catch (error) {
+    if (error.name !== 'AbortError') setBackupStatus('Couldn’t save the backup. Try again.', true);
   }
 }
 
-// Nudges at most once per day, only when notifications are enabled, permitted, and something is due/soon.
-// This only fires while the app is open/foregrounded — there's no server to wake it up when closed.
-function maybeNudge(attention) {
-  if (!state.settings.notifications) return;
-  if (!notifSupported() || Notification.permission !== 'granted') return;
-  if (!attention.length) return;
-  const t = isoDate(today());
-  if (state.settings.lastNudgeDate === t) return;
-  const title = attention.length === 1 ? attention[0].it.title : `${attention.length} milestones need attention`;
-  const v = attention[0].view;
-  const body = attention.length === 1
-    ? [v.valueMain, v.valueLabel].filter(Boolean).join(' · ')
-    : attention.slice(0, 3).map(a => a.it.title).join(', ');
-  showNudge(title, body);
-  state.settings.lastNudgeDate = t;
-  saveSettings();
-}
-
-function refreshNotifBtn() {
-  const btn = $('#notifBtn');
-  const hint = $('#notifHint');
-  if (!notifSupported()) {
-    btn.textContent = 'Not supported in this browser';
-    btn.disabled = true;
-    hint.textContent = 'This browser doesn’t support notifications.';
-    return;
-  }
-  const perm = Notification.permission;
-  btn.disabled = false;
-  if (perm === 'denied') {
-    btn.textContent = 'Blocked — enable in iOS Settings';
-    btn.disabled = true;
-    hint.textContent = 'Notifications are blocked for this app. Turn them on in iOS Settings → Ellie → Notifications, then come back here.';
-  } else if (perm === 'granted' && state.settings.notifications) {
-    btn.textContent = 'Notifications on — tap to pause';
-    hint.textContent = 'You’ll get a nudge and a badge on the app icon when something needs attention — checked each time you open Ellie. Nothing leaves this device.';
-  } else if (perm === 'granted') {
-    btn.textContent = 'Paused — tap to resume';
-    hint.textContent = 'Notifications are allowed but paused.';
-  } else {
-    btn.textContent = 'Enable notifications';
-    hint.textContent = 'Get a nudge when something needs attention — checked only while using the app, nothing is sent through a server.';
-  }
-}
-
-function toggleNotifications() {
-  if (!notifSupported()) return;
-  const perm = Notification.permission;
-  if (perm === 'denied') return;
-  if (perm === 'granted') {
-    state.settings.notifications = !state.settings.notifications;
-    saveSettings();
-    refreshNotifBtn();
-    if (state.settings.notifications) render();
-    return;
-  }
-  Notification.requestPermission().then(result => {
-    if (result === 'granted') { state.settings.notifications = true; saveSettings(); render(); }
-    refreshNotifBtn();
+function normalizeBackup(items) {
+  if (!Array.isArray(items)) throw new Error('Invalid backup');
+  const seen = new Set();
+  return items.map(item => {
+    if (!item || typeof item.title !== 'string' || !item.title.trim() || !parseDate(item.date)) throw new Error('Invalid milestone');
+    const category = catById(item.category).id;
+    const id = typeof item.id === 'string' && item.id.length > 0 && item.id.length <= 120 && !seen.has(item.id) ? item.id : newId();
+    seen.add(id);
+    const interval = Number(item.intervalNum);
+    return {
+      ...item, id, category,
+      createdAt: Number.isFinite(item.createdAt) ? item.createdAt : Date.now(),
+      mode: MODES.some(mode => mode.id === item.mode) ? item.mode : catById(category).defaultMode,
+      notes: typeof item.notes === 'string' ? item.notes : '',
+      intervalNum: Number.isInteger(interval) && interval >= 1 && interval <= 999 ? interval : 1,
+      intervalUnit: UNITS.includes(item.intervalUnit) ? item.intervalUnit : 'months',
+    };
   });
 }
 
-/* ---------------- Settings ---------------- */
-
-const settingsSheet = $('#settingsSheet');
-
-function buildThemeChips() {
-  const box = $('#themeChips');
-  const current = state.settings.theme || 'auto';
-  box.innerHTML = '';
-  THEMES.forEach(o => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'chip';
-    btn.setAttribute('role', 'radio');
-    btn.setAttribute('aria-checked', String(o.id === current));
-    btn.style.setProperty('--accent', 'var(--tint)');
-    btn.textContent = o.label;
-    btn.addEventListener('click', () => {
-      state.settings.theme = o.id;
-      saveSettings();
-      applyTheme(o.id);
-      buildThemeChips();
-    });
-    box.appendChild(btn);
-  });
-}
-
-function openSettings() {
+async function importData(file) {
+  let data;
+  let items;
+  try {
+    data = JSON.parse(await file.text());
+    items = normalizeBackup(Array.isArray(data) ? data : data?.items);
+  } catch {
+    setBackupStatus('This file couldn’t be read as an Ellie backup.', true);
+    return;
+  }
+  const merge = Boolean(sync?.signedIn);
+  const scope = merge ? 'This adds milestones to your account and updates any matching entries.' : 'This replaces the milestones saved on this device.';
+  const count = `${items.length} milestone${items.length === 1 ? '' : 's'}`;
+  if (!confirm(`Restore ${count}? ${scope}`)) return;
+  const updated = updateItems(current => merge ? [...new Map([...current, ...items].map(item => [item.id, item])).values()] : items);
+  if (!updated) {
+    setBackupStatus('Couldn’t save the restored milestones. Try again.', true);
+    return;
+  }
+  const preferences = data?.settings;
+  const restored = {};
+  if (typeof preferences?.name === 'string') restored.name = preferences.name.slice(0, 40);
+  if (THEMES.includes(preferences?.theme)) restored.theme = preferences.theme;
+  const savedPreferences = updateSettings(restored);
   $('#sName').value = state.settings.name || '';
-  buildThemeChips();
-  refreshNotifBtn();
-  settingsSheet.hidden = false;
-  scrim.hidden = false;
-  document.body.style.overflow = 'hidden';
-}
-function closeSettings() { settingsSheet.hidden = true; scrim.hidden = true; document.body.style.overflow = ''; }
-function closeOverlays() { if (!sheet.hidden) closeSheet(); if (!settingsSheet.hidden) closeSettings(); }
-
-function exportData() {
-  const payload = JSON.stringify(
-    { app: 'milestones', version: 1, exportedAt: new Date().toISOString(), items: state.items, settings: state.settings },
-    null, 2
-  );
-  const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `ellie-backup-${isoDate(today())}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function importData(file) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    let data;
-    try { data = JSON.parse(reader.result); } catch { alert('That file isn’t valid JSON.'); return; }
-    const items = Array.isArray(data) ? data : data && data.items;
-    if (!Array.isArray(items) || !items.every(i => i && typeof i.title === 'string' && typeof i.date === 'string')) {
-      alert('That file isn’t a valid Ellie backup.');
-      return;
-    }
-    if (!confirm(`Restore ${items.length} milestone${items.length === 1 ? '' : 's'}? This replaces what’s on this device.`)) return;
-    state.items = items.map(i => ({ id: i.id || 'm_' + Math.random().toString(36).slice(2, 9), createdAt: i.createdAt || Date.now(), ...i }));
-    save(state.items);
-    if (data && data.settings && typeof data.settings === 'object') {
-      state.settings = { ...state.settings, ...data.settings };
-      saveSettings();
-      $('#sName').value = state.settings.name || '';
-      applyTheme(state.settings.theme || 'auto');
-      buildThemeChips();
-    }
-    render();
-    alert('Backup restored.');
-  };
-  reader.readAsText(file);
-}
-
-function clearAllData() {
-  if (!confirm('Delete all milestones? This cannot be undone. Your name and preferences are kept.')) return;
-  state.items = [];
-  save(state.items);
+  applyTheme();
   render();
+  refreshSettings();
+  setBackupStatus(savedPreferences ? `Restored ${count}.` : `Restored ${count}. Appearance and name couldn’t be saved.`, !savedPreferences);
 }
 
-/* ---------------- Wiring ---------------- */
+function refreshAccount() {
+  const signedIn = Boolean(sync?.signedIn);
+  const needsVerification = Boolean(sync?.needsVerification);
+  $('#accountForm').hidden = !sync || signedIn || needsVerification;
+  $('#verificationActions').hidden = !needsVerification;
+  $('#accountActions').hidden = !signedIn && !needsVerification;
+  const count = signedIn ? deviceItems().length : 0;
+  $('#moveLocalBtn').hidden = count === 0;
+  $('#moveLocalBtn').textContent = `Move ${count} milestone${count === 1 ? '' : 's'} from this device`;
+  const status = sync?.status || 'Cloud sync is awaiting setup. You can keep using Ellie on this device.';
+  $('#syncStatus').textContent = signedIn || needsVerification ? `${sync.email} · ${status}` : status;
+  const confirmed = sync?.confirmedCount;
+  $('#cloudCount').hidden = !signedIn || confirmed == null;
+  $('#cloudCount').textContent = `${confirmed} milestone${confirmed === 1 ? '' : 's'} in your account at last sync`;
+  settings.querySelectorAll('#accountForm button, #verificationActions button, #accountActions button')
+    .forEach(button => { button.disabled = accountBusy; });
+}
 
-$('#addBtn').addEventListener('click', () => openSheet());
-$('#cancelBtn').addEventListener('click', closeSheet);
-$('#saveBtn').addEventListener('click', saveDraft);
+function accountFeedback(message, error = false) {
+  const feedback = $('#accountFeedback');
+  feedback.hidden = !message;
+  feedback.textContent = message;
+  feedback.toggleAttribute('data-error', error);
+}
+
+function accountError(error, fallback) {
+  if (!navigator.onLine) return 'Reconnect to the internet and try again.';
+  if (error?.code === 'auth/too-many-requests') return 'Too many attempts. Wait a moment before trying again.';
+  if (error?.code === 'auth/email-already-in-use') return 'An account already uses that email. Sign in or reset your password.';
+  if (error?.code === 'auth/weak-password') return 'Choose a stronger password.';
+  return fallback;
+}
+
+async function accountAction(action, failure) {
+  if (!sync || accountBusy) return;
+  accountBusy = true;
+  refreshAccount();
+  accountFeedback('');
+  try {
+    await action();
+  } catch (error) {
+    accountFeedback(accountError(error, failure), true);
+  } finally {
+    accountBusy = false;
+    refreshSettings();
+  }
+}
+
+function signIn(event) {
+  event.preventDefault();
+  return accountAction(async () => {
+    await sync.signIn($('#accountEmail').value.trim(), $('#accountPassword').value);
+    $('#accountPassword').value = '';
+    accountFeedback(sync.needsVerification ? 'Open the verification link in your email.' : 'Signed in.');
+    $('#settingsTitle').focus();
+  }, 'Couldn’t sign in. Check your email and password.');
+}
+
+function createAccount() {
+  if (!$('#accountForm').reportValidity()) return;
+  const passwordField = $('#accountPassword');
+  if (passwordField.value.length < 8) {
+    accountFeedback('Choose a password with at least 8 characters.', true);
+    passwordField.focus();
+    return;
+  }
+  return accountAction(async () => {
+    try {
+      await sync.createAccount($('#accountEmail').value.trim(), passwordField.value);
+    } finally {
+      if (sync.needsVerification) passwordField.value = '';
+    }
+    accountFeedback('Open the verification link in your email, then return to Ellie.');
+    $('#settingsTitle').focus();
+  }, 'Couldn’t complete setup. If your account was created, use Resend email to try again.');
+}
+
+function signOut() {
+  return accountAction(async () => {
+    await sync.signOut();
+    accountFeedback('Signed out.');
+    $('#settingsTitle').focus();
+  }, 'Couldn’t sign out yet. Reconnect so Ellie can finish syncing any changes, then try again.');
+}
+
+async function moveLocalData() {
+  const items = deviceItems();
+  if (!sync?.signedIn || accountBusy || !items.length) return;
+  if (!confirm(`Move ${items.length} saved milestone${items.length === 1 ? '' : 's'} to ${sync.email}?`)) return;
+  let validItems;
+  try {
+    validItems = normalizeBackup(items);
+  } catch {
+    accountFeedback('Ellie couldn’t read some milestones. Save a backup before moving them.', true);
+    return;
+  }
+  accountBusy = true;
+  refreshAccount();
+  accountFeedback('Checking each milestone against your account…');
+  const label = items.length === 1 ? 'milestone' : 'milestones';
+  try {
+    const confirmed = await sync.adopt(validItems);
+    if (confirmed === null) {
+      accountFeedback('Ellie couldn’t confirm the transfer. Your originals are on this device. Try again when online.', true);
+    } else if (confirmed !== items.length) {
+      accountFeedback(`Confirmed ${confirmed} of ${items.length} ${label} in your account. Your originals are on this device.`, true);
+    } else if (JSON.stringify(deviceItems()) !== JSON.stringify(items)) {
+      accountFeedback(`Confirmed all ${items.length} ${label}. Ellie kept the local copy because it changed during the transfer.`, true);
+    } else if (writeStorage(STORE_KEY, [])) {
+      accountFeedback(`Synced all ${items.length} ${label} to your account.`);
+    } else {
+      accountFeedback(`Synced all ${items.length} ${label}. Ellie couldn’t remove the original local copy.`, true);
+    }
+  } catch {
+    accountFeedback('Ellie couldn’t complete the transfer. Your originals are on this device.', true);
+  } finally {
+    accountBusy = false;
+    refreshSettings();
+  }
+}
+
+/* ---------------- Notifications ---------------- */
+
+function updateBadge(count) {
+  if (count > 0) navigator.setAppBadge?.(count).catch(() => {});
+  else navigator.clearAppBadge?.().catch(() => {});
+}
+
+function maybeNudge(attention) {
+  if (!attention.length || !state.settings.notifications || window.Notification?.permission !== 'granted') return;
+  const date = isoDate(today());
+  if (state.settings.lastNudgeDate === date || !updateSettings({ lastNudgeDate: date })) return;
+  const title = attention.length === 1 ? attention[0].it.title : `${attention.length} milestones need attention`;
+  const body = attention.length === 1 ? attention[0].view.sub : attention.slice(0, 3).map(({ it }) => it.title).join(', ');
+  const options = { body, icon: 'icons/icon-192.png', tag: 'ellie-nudge' };
+  const show = () => { try { new Notification(title, options); } catch {} };
+  if (navigator.serviceWorker) navigator.serviceWorker.ready.then(registration => registration.showNotification(title, options)).catch(show);
+  else show();
+}
+
+function refreshNotifications() {
+  const button = $('#notifBtn');
+  const permission = window.Notification?.permission;
+  button.disabled = !permission || permission === 'denied';
+  button.textContent = !permission ? 'Unavailable in this browser' : permission === 'denied' ? 'Blocked in device settings'
+    : state.settings.notifications && permission === 'granted' ? 'Pause notifications' : 'Enable notifications';
+  $('#notifHint').textContent = 'Ellie checks for due milestones when you open the app.';
+}
+
+async function toggleNotifications() {
+  try {
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (permission === 'granted' && updateSettings({ notifications: !state.settings.notifications })) render();
+  } catch {
+    // Some browsers only allow notifications from the installed app.
+  }
+  refreshNotifications();
+}
+
+/* ---------------- App wiring ---------------- */
+
+const parseSVG = value => new DOMParser().parseFromString(value, 'image/svg+xml').documentElement;
+document.querySelectorAll('[data-mascot]').forEach(element => element.replaceChildren(parseSVG(MASCOT)));
+document.querySelectorAll('[data-logo]').forEach(element => element.replaceChildren(parseSVG(LOGO)));
+
+buttonChoices($('#categoryChips'), CATEGORIES, pickCategory, true);
+buttonChoices($('#themeChips'), THEMES.map(id => ({ id, label: id[0].toUpperCase() + id.slice(1) })), theme => {
+  if (!updateSettings({ theme })) return;
+  applyTheme();
+  refreshSettings();
+});
+
+$('#filters').replaceChildren(...[{ id: 'all', label: 'All' }, ...CATEGORIES].map(category => {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'seg';
+  button.dataset.category = category.id;
+  button.textContent = category.label;
+  button.addEventListener('click', () => {
+    state.filter = category.id;
+    renderList();
+  });
+  return button;
+}));
+
+['#tabHome', '#brandHome'].forEach(selector => $(selector).addEventListener('click', () => setTab('home')));
+['#tabList', '#viewAllBtn'].forEach(selector => $(selector).addEventListener('click', () => setTab('list')));
+['#addBtn', '#emptyAddBtn'].forEach(selector => $(selector).addEventListener('click', () => openSheet()));
+$('#featuredMilestone').addEventListener('click', () => openSheet(state.featuredId));
+$('#milestoneSearch').addEventListener('input', event => {
+  state.search = event.target.value;
+  renderList();
+});
+$('#resetFiltersBtn').addEventListener('click', () => {
+  state.filter = 'all';
+  state.search = '';
+  $('#milestoneSearch').value = '';
+  renderList();
+  $('#milestoneSearch').focus();
+});
+modeField.addEventListener('change', syncModeUI);
+$('#cancelBtn').addEventListener('click', () => sheet.close());
+form.addEventListener('input', clearFormError);
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  saveDraft();
+});
 $('#deleteBtn').addEventListener('click', deleteDraft);
-scrim.addEventListener('click', closeOverlays);
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeOverlays(); });
+$('#markDoneBtn').addEventListener('click', () => {
+  if (!confirm('Mark done today? This will reset the next due date.')) return;
+  $('#fDate').value = isoDate(today());
+  saveDraft('Marked done today');
+});
 
-// Bottom tab bar
-$('#tabHome').addEventListener('click', () => setTab('home'));
-$('#tabList').addEventListener('click', () => setTab('list'));
-
-// Settings
-$('#settingsBtn').addEventListener('click', openSettings);
-$('#settingsDone').addEventListener('click', closeSettings);
-$('#sName').addEventListener('input', e => { state.settings.name = e.target.value; saveSettings(); renderHero(); });
-$('#notifBtn').addEventListener('click', toggleNotifications);
+$('#settingsBtn').addEventListener('click', () => {
+  $('#sName').value = state.settings.name || '';
+  refreshSettings();
+  settings.showModal();
+  settings.querySelector('.sheet__content').scrollTop = 0;
+  $('#settingsTitle').focus();
+});
+$('#settingsDone').addEventListener('click', () => settings.close());
+$('#sName').addEventListener('change', event => {
+  if (updateSettings({ name: event.target.value.trim() })) renderHero();
+  else accountFeedback('Couldn’t save your name on this device.', true);
+});
 $('#exportBtn').addEventListener('click', exportData);
 $('#importBtn').addEventListener('click', () => $('#importFile').click());
-$('#importFile').addEventListener('change', e => { const f = e.target.files[0]; if (f) importData(f); e.target.value = ''; });
-$('#clearBtn').addEventListener('click', clearAllData);
+$('#importFile').addEventListener('change', event => {
+  const [file] = event.target.files;
+  if (file) void importData(file);
+  event.target.value = '';
+});
+$('#clearBtn').addEventListener('click', () => {
+  const location = sync?.signedIn ? 'from your account' : 'from this device';
+  if (!confirm(`Delete all milestones ${location}?`)) return;
+  if (updateItems(() => [])) {
+    render();
+    refreshSettings();
+    setBackupStatus('Milestones deleted.');
+  } else {
+    setBackupStatus('Couldn’t delete the milestones. Try again.', true);
+  }
+});
+$('#notifBtn').addEventListener('click', toggleNotifications);
+$('#accountForm').addEventListener('submit', signIn);
+$('#createAccountBtn').addEventListener('click', createAccount);
+$('#checkEmailBtn').addEventListener('click', () => accountAction(async () => {
+  const verified = await sync.checkVerification();
+  accountFeedback(verified ? 'Email verified.' : 'Open the link in your verification email, then try again.', !verified);
+  if (verified) $('#settingsTitle').focus();
+}, 'Couldn’t check your email verification. Try again.'));
+$('#resendEmailBtn').addEventListener('click', () => accountAction(async () => {
+  await sync.resendVerification();
+  accountFeedback('Verification email sent.');
+}, 'Couldn’t resend the verification email. Try again.'));
+$('#resetPasswordBtn').addEventListener('click', () => {
+  const email = $('#accountEmail');
+  if (!email.reportValidity()) return;
+  return accountAction(async () => {
+    await sync.resetPassword(email.value.trim());
+    accountFeedback('Check your email for a password reset link.');
+  }, 'Couldn’t send a password reset email. Try again.');
+});
+$('#signOutBtn').addEventListener('click', signOut);
+$('#moveLocalBtn').addEventListener('click', moveLocalData);
 
-// Collapsing large-title nav
-const topbar = $('#topbar');
-const onScroll = () => topbar.classList.toggle('is-scrolled', window.scrollY > 46);
-window.addEventListener('scroll', onScroll, { passive: true });
-onScroll();
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  installPrompt = event;
+  refreshInstall();
+});
+window.addEventListener('appinstalled', () => {
+  installPrompt = null;
+  refreshInstall();
+});
+$('#installBtn').addEventListener('click', async () => {
+  const prompt = installPrompt;
+  installPrompt = null;
+  try { await prompt?.prompt(); } finally { refreshInstall(); }
+});
 
-function seedIfFirstRun() {
-  if (localStorage.getItem(STORE_KEY) !== null) return;
-  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const t = today();
-  const sample = [
-    { title: 'Our Wedding', category: 'anniversary', mode: 'anniversary', date: '2018-02-12', notes: '', intervalNum: 1, intervalUnit: 'years' },
-    { title: 'Cat’s Deworming', category: 'cat', mode: 'recurring', date: iso(addInterval(t, -5, 'months')), notes: 'Vet: Dr. Rao', intervalNum: 6, intervalUnit: 'months' },
-  ];
-  state.items = sample.map((s, i) => ({ id: 'seed_' + i, createdAt: Date.now() + i, ...s }));
-  save(state.items);
-}
-
-// Ask the browser to protect this app's storage from eviction under disk pressure.
-if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-
-seedIfFirstRun();
-applyTheme(state.settings.theme || 'auto');
-const parseSVG = str => new DOMParser().parseFromString(str, 'image/svg+xml').documentElement;
-document.querySelectorAll('[data-mascot]').forEach(el => el.replaceChildren(parseSVG(MASCOT)));
-document.querySelectorAll('[data-logo]').forEach((el, i) => el.replaceChildren(parseSVG(LOGO.replaceAll('logoCut', 'logoCut' + i))));
-setTab('home');
-render();
-
+window.addEventListener('storage', event => {
+  if (event.key === STORE_KEY && !sync?.signedIn) {
+    state.items = deviceItems();
+    render();
+  }
+  if (settings.open) refreshSettings();
+});
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+if (storage?.persist) void storage.persist().catch(() => {});
+if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').catch(() => {}));
+applyTheme();
+render();
+try {
+  sync = window.createEllieSync({
+    read: readStorage,
+    write: writeStorage,
+    onItems(items) {
+      state.items = items ?? deviceItems();
+      render();
+    },
+    onStatus() {
+      if (settings.open) refreshSettings();
+    },
+  });
+} catch {
+  showStorageWarning('Ellie couldn’t connect to account sync. You can keep using milestones saved on this device.');
 }
-
-// Launch splash: show briefly, then fade into the app
-setTimeout(() => {
-  const splash = $('#splash');
-  splash.classList.add('is-done');
-  splash.addEventListener('transitionend', () => splash.remove(), { once: true });
-}, 900);

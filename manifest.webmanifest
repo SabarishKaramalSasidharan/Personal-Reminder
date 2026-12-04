@@ -1,13 +1,12 @@
 {
   "name": "Ellie",
   "short_name": "Ellie",
-  "description": "Track the dates that matter \u2014 ages, anniversaries, and recurring pet-care reminders.",
+  "description": "Keep track of birthdays, anniversaries, and recurring reminders.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f4f1ec",
-  "theme_color": "#f4f1ec",
+  "background_color": "#f7f6f0",
+  "theme_color": "#f7f6f0",
   "icons": [
     {
       "src": "icons/icon-192.png",
