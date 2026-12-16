@@ -345,6 +345,40 @@ h1 {
   color: var(--accent);
   border-color: var(--accent);
 }
+.vaccination-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 12px; }
+.vaccination-tools .segments { padding: 0; }
+.vaccination-tools > .text-button { margin-inline-start: auto; }
+.vaccination-groups { display: grid; gap: 24px; }
+.vaccination-groups h2 { font-family: var(--display); font-size: 1.22rem; margin-bottom: 9px; }
+#vaccinationImportStatus { margin-bottom: 12px; }
+#view-vaccinations [data-color="blue"] { --child-ink: var(--family); --child-surface: var(--family-bg); }
+#view-vaccinations [data-color="pink"] { --child-ink: var(--anniversary); --child-surface: var(--anniversary-bg); }
+.vaccination-filter[data-color="blue"]::before, .vaccination-filter[data-color="pink"]::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--child-ink);
+}
+.vaccination-filter[aria-pressed="true"] { color: var(--child-ink, var(--accent)); background: var(--child-surface, var(--accent-soft)); }
+.vaccination-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--child-ink, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: start;
+}
+.vaccination-card strong { overflow-wrap: anywhere; }
+.vaccination-card__detail { grid-column: 1; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.vaccination-card__date { grid-area: 1 / 2 / 3; color: var(--muted); font-size: .8rem; text-align: end; }
+.vaccination-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.vaccination-fields :is(input, select) { width: 100%; min-width: 0; }
 .chip svg { width: 17px; height: 17px; color: var(--category-ink, currentColor); }
 .empty {
   display: grid;
@@ -381,7 +415,7 @@ h1 {
 .tabbar__inner {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 4px;
   align-items: center;
   max-width: 460px;

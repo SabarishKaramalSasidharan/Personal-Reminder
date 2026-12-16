@@ -25,6 +25,12 @@ To set up your iPhone using Google, open the published Ellie link in your comput
 
 Changes are stored on the phone first. Ellie syncs when it opens, when it reconnects, and about every 20 seconds while open. If two phones change the same milestone, the newest edit timestamp wins. Appearance and your greeting name are set per device. Backups can still be saved separately. Restoring a backup while signed in adds its milestones and updates matching entries. Restoring while signed out replaces the local list.
 
+## Track vaccinations
+
+Open **Vaccines** and tap **Add** to record a dose or visit. Enter the child and card color, then use **Scheduled**, **Given**, or **Check card** to track the entry. Enter the due date from the card or clinic and the date given when you have it. Tap a child's name to filter the list.
+
+Use **Import records** for an Ellie vaccination records file. Import adds new entries and preserves edits to records already imported. Vaccinations use the same account sync and backup as milestones.
+
 ## Connect Ellie to Firebase
 
 1. Create a separate project in the [Firebase console](https://console.firebase.google.com/) and register Ellie as a Web app under **Project settings → Your apps**.

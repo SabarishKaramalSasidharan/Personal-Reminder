@@ -1,14 +1,15 @@
 /* Ellie’s offline shell. Account traffic goes directly to the sync provider. */
 const PREFIX = `ellie:${self.registration.scope}:`;
-const CACHE = PREFIX + 'v19';
+const CACHE = PREFIX + 'v20';
 const ASSETS = [
   './',
   'index.html',
-  'styles.css?v=19',
-  'app.js?v=19',
-  'sync.js?v=19',
-  'sync-config.js?v=19',
-  'vendor/firebase-browser.min.js?v=19',
+  'styles.css?v=20',
+  'app.js?v=20',
+  'vaccinations.js?v=20',
+  'sync.js?v=20',
+  'sync-config.js?v=20',
+  'vendor/firebase-browser.min.js?v=20',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

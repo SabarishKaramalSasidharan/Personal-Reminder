@@ -2,6 +2,11 @@
 
 ## Decisions
 
+### 2026-12-16 — Keep vaccinations by child in Ellie
+
+- Use a **Vaccines** tab with child filters, card colors, and separate scheduled, given, and review states. Retain the card's due date and actual vaccination date as separate fields. [National Health Mission immunization record guidance](https://nhm.gov.in/New_Updates_2018/NHM_Components/Immunization/Guildelines_for_immunization/Immunization_Handbook_for_Health_Workers-English.pdf#page=143)
+- Use the existing verified account sync and backups for vaccination records. Keep the card transcription in a private import file so the account owner can review it and choose when to add it.
+
 ### 2026-12-16 — Use direct password sign-in in the iPhone Home Screen app
 
 - Let a verified Google user set an Ellie password in a computer browser. The same account can then sign in directly in the original Home Screen app, which holds the saved milestones. [Firebase password setup](https://firebase.google.com/docs/auth/web/manage-users#set_a_users_password)
@@ -54,6 +59,11 @@
 
 ## Review feedback
 
+### 2026-12-16 — Track both children's vaccinations from their booklets
+
+- Sabarish shared three booklet photos and identified the blue and pink records in this chat. Handwritten dates and product labels supplied the entries. Grouped visits stay together, and unclear administration details are marked for review.
+- The local tracker and private import are ready. Publication to the existing iPhone app is open.
+
 ### 2026-12-16 — Google sign-in did nothing on the iPhone
 
 - Sabarish reported in this chat that the Google sign-in button registered his tap and showed no window or result. Prepared a direct sign-in path for the original app. Publishing and the iPhone transfer are open.
@@ -70,6 +80,11 @@
 - **Open:** Preserve the 12 saved milestones when the redesigned app is published. Retain the existing app address and use a JSON export for an independent copy that includes notes and repeat intervals.
 
 ## Iterations
+
+### 2026-12-16 — Built the Vaccines tab and reviewed the card import
+
+- Added child filters, record entry and editing, duplicate-safe import, and vaccination records in backups and sync. Legacy milestone restores and milestone deletion preserve vaccination records.
+- Checked the editor and navigation at phone and desktop widths. A simulated two-device sync preserved the 12 test milestones and transferred the private draft's 30 entries without contacting Firebase.
 
 ### 2026-12-16 — Added password setup after Google sign-in
 

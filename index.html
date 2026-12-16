@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <header class="topbar">
@@ -81,6 +81,20 @@
         <button class="text-button" id="resetFiltersBtn" type="button" hidden>Clear search and filters</button>
       </div>
     </div>
+
+    <section id="view-vaccinations" aria-labelledby="heroTitle" hidden>
+      <div class="vaccination-tools">
+        <nav class="segments" id="vaccinationChildren" aria-label="Filter vaccinations by child" hidden></nav>
+        <button class="text-button" id="importVaccinationsBtn" type="button">Import records</button>
+        <input id="vaccinationFile" type="file" accept="application/json,.json" hidden />
+      </div>
+      <p class="settings-status" id="vaccinationImportStatus" role="status" hidden></p>
+      <div class="vaccination-groups" id="vaccinationGroups"></div>
+      <div class="empty" id="vaccinationEmpty" hidden>
+        <h2>No vaccinations recorded</h2>
+        <p>Add a dose or import records from a vaccination card.</p>
+      </div>
+    </section>
   </main>
 
   <nav class="tabbar" aria-label="Main navigation">
@@ -92,6 +106,10 @@
       <button class="tab" id="tabList" type="button">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3.5v4m8-4v4m-8 7h2m4 0h2"/></svg>
         <span>Milestones</span>
+      </button>
+      <button class="tab" id="tabVaccinations" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v15H5zM9 5V3h6v2m-3 4v7m-3.5-3.5h7"/></svg>
+        <span>Vaccines</span>
       </button>
       <button class="primary-button compose" id="addBtn" type="button" aria-label="Add milestone">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -151,6 +169,53 @@
 
       <button class="text-button mark-done" id="markDoneBtn" type="button" hidden>Mark done today</button>
       <button class="text-button danger" id="deleteBtn" type="button" hidden>Delete milestone</button>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="vaccinationSheet" aria-labelledby="vaccinationSheetTitle">
+    <header class="sheet__nav">
+      <button class="text-button" id="cancelVaccinationBtn" type="button">Cancel</button>
+      <h2 id="vaccinationSheetTitle" tabindex="-1">New vaccination</h2>
+      <button class="primary-button" type="submit" form="vaccinationForm">Save</button>
+    </header>
+    <form class="sheet__content" id="vaccinationForm">
+      <p class="inline-message" id="vaccinationFormError" role="alert" hidden></p>
+      <label class="field">
+        <span>Vaccine or visit</span>
+        <input name="title" maxlength="60" required />
+      </label>
+      <div class="vaccination-fields">
+        <label class="field">
+          <span>Child</span>
+          <input name="child" maxlength="40" list="vaccinationChildNames" required />
+          <datalist id="vaccinationChildNames"></datalist>
+        </label>
+        <label class="field">
+          <span>Card color</span>
+          <select name="color"><option value="blue">Blue</option><option value="pink">Pink</option><option value="other">Other</option></select>
+        </label>
+      </div>
+      <div class="vaccination-fields">
+        <label class="field">
+          <span>Status</span>
+          <select name="status"><option value="review">Check card</option><option value="scheduled">Scheduled</option><option value="given">Given</option></select>
+        </label>
+        <label class="field">
+          <span>Dose or visit <span class="optional">Optional</span></span>
+          <input name="dose" maxlength="40" />
+        </label>
+      </div>
+      <div class="vaccination-fields">
+        <label class="field"><span>Due date</span><input name="dueDate" type="date" /></label>
+        <label class="field"><span>Date given</span><input name="givenDate" type="date" /></label>
+      </div>
+      <div class="vaccination-fields">
+        <label class="field"><span>Brand <span class="optional">Optional</span></span><input name="brand" maxlength="100" /></label>
+        <label class="field"><span>Batch <span class="optional">Optional</span></span><input name="batch" maxlength="60" /></label>
+      </div>
+      <label class="field"><span>Site or route <span class="optional">Optional</span></span><input name="site" maxlength="60" /></label>
+      <label class="field"><span>Notes <span class="optional">Optional</span></span><textarea name="notes" rows="3" maxlength="400"></textarea></label>
+      <button class="text-button danger" id="deleteVaccinationBtn" type="button" hidden>Delete vaccination record</button>
     </form>
   </dialog>
 
@@ -242,9 +307,10 @@
     </div>
   </dialog>
 
-  <script src="sync-config.js?v=19"></script>
-  <script src="vendor/firebase-browser.min.js?v=19"></script>
-  <script src="sync.js?v=19"></script>
-  <script src="app.js?v=19"></script>
+  <script src="sync-config.js?v=20"></script>
+  <script src="vendor/firebase-browser.min.js?v=20"></script>
+  <script src="vaccinations.js?v=20"></script>
+  <script src="sync.js?v=20"></script>
+  <script src="app.js?v=20"></script>
 </body>
 </html>

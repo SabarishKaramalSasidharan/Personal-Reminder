@@ -238,6 +238,7 @@ const SETTINGS_KEY = 'milestones.settings';
 const THEMES = ['auto', 'light', 'dark'];
 const UNITS = ['days', 'weeks', 'months', 'years'];
 const $ = selector => document.querySelector(selector);
+const { isRecord: isVaccination, normalizeRecord: normalizeVaccination } = window.EllieVaccinations;
 
 function readStorage(key, fallback) {
   try {
@@ -267,6 +268,18 @@ function showStorageWarning(message) {
 function deviceItems() {
   const items = readStorage(STORE_KEY, []);
   return Array.isArray(items) ? items : [];
+}
+
+function describeRecords(milestoneCount, vaccinationCount) {
+  const milestones = `${milestoneCount} milestone${milestoneCount === 1 ? '' : 's'}`;
+  if (!vaccinationCount) return milestones;
+  const vaccinations = `${vaccinationCount} vaccination record${vaccinationCount === 1 ? '' : 's'}`;
+  return milestoneCount ? `${milestones} and ${vaccinations}` : vaccinations;
+}
+
+function describeItems(items) {
+  const vaccinations = items.filter(isVaccination).length;
+  return describeRecords(items.length - vaccinations, vaccinations);
 }
 
 const state = {
@@ -316,15 +329,19 @@ function announce(message) {
 /* ---------------- Dashboard and milestone list ---------------- */
 
 function renderHero() {
+  $('#heroSub').hidden = state.view === 'vaccinations';
   if (state.view === 'home') {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     const name = typeof state.settings.name === 'string' ? state.settings.name.trim() : '';
     $('#heroTitle').textContent = name ? `${greeting}, ${name}` : greeting;
     $('#heroSub').textContent = today().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  } else if (state.view === 'vaccinations') {
+    $('#heroTitle').textContent = 'Vaccinations';
+    $('#heroSub').textContent = '';
   } else {
     $('#heroTitle').textContent = 'Milestones';
-    $('#heroSub').textContent = `${state.items.length} saved`;
+    $('#heroSub').textContent = `${state.items.filter(item => !isVaccination(item)).length} saved`;
   }
 }
 
@@ -395,7 +412,7 @@ function renderFeature(feature) {
 }
 
 function renderHome() {
-  const entries = state.items.map(it => ({ it, view: computeView(it) }))
+  const entries = state.items.filter(it => !isVaccination(it)).map(it => ({ it, view: computeView(it) }))
     .sort((a, b) => a.view.sortKey - b.view.sortKey);
   const attention = entries.filter(({ view }) => view.state === 'due' || view.state === 'soon');
   const upcoming = entries.filter(({ view }) => view.nextDate && view.sortKey >= 0);
@@ -436,6 +453,7 @@ function renderHome() {
 function renderList() {
   const search = state.search.trim().toLocaleLowerCase();
   const items = state.items
+    .filter(it => !isVaccination(it))
     .filter(it => state.filter === 'all' || it.category === state.filter)
     .filter(it => !search || [it.title, it.notes].some(text => typeof text === 'string' && text.toLocaleLowerCase().includes(search)))
     .map(it => ({ it, view: computeView(it) }))
@@ -453,14 +471,18 @@ function render() {
   renderHero();
   renderHome();
   renderList();
+  vaccinations.render();
 }
 
 function setTab(view) {
   state.view = view;
   $('#view-home').hidden = view !== 'home';
   $('#view-list').hidden = view !== 'list';
+  $('#view-vaccinations').hidden = view !== 'vaccinations';
   $('#tabHome').setAttribute('aria-current', view === 'home' ? 'page' : 'false');
   $('#tabList').setAttribute('aria-current', view === 'list' ? 'page' : 'false');
+  $('#tabVaccinations').setAttribute('aria-current', view === 'vaccinations' ? 'page' : 'false');
+  $('#addBtn').setAttribute('aria-label', view === 'vaccinations' ? 'Add vaccination' : 'Add milestone');
   renderHero();
   window.scrollTo(0, 0);
 }
@@ -636,8 +658,8 @@ function setBackupStatus(message, isError = false) {
 
 function refreshBackup() {
   $('#backupHint').textContent = sync?.signedIn
-    ? 'Your account syncs your milestones across phones. Save a separate backup in Files or Drive for safekeeping.'
-    : 'Your milestones are saved on this device. Save a backup in Files or Drive to recover them if browser data is cleared.';
+    ? 'Your account syncs your records across phones. Save a separate backup in Files or Drive for safekeeping.'
+    : 'Your records are saved on this device. Save a backup in Files or Drive to recover them if browser data is cleared.';
   const status = $('#backupStatus');
   const last = state.settings.lastBackup;
   status.textContent = backupMessage || (typeof last === 'string' && parseDate(last) ? `Last backup prepared ${fmtDate(parseDate(last))}` : '');
@@ -647,7 +669,7 @@ function refreshBackup() {
 
 async function exportData() {
   const payload = JSON.stringify({
-    app: 'milestones', version: 1, exportedAt: new Date().toISOString(), items: state.items,
+    app: 'milestones', version: 2, exportedAt: new Date().toISOString(), items: state.items,
     settings: { name: state.settings.name, theme: state.settings.theme },
   }, null, 2);
   const name = `ellie-backup-${isoDate(today())}.json`;
@@ -677,10 +699,12 @@ function normalizeBackup(items) {
   if (!Array.isArray(items)) throw new Error('Invalid backup');
   const seen = new Set();
   return items.map(item => {
-    if (!item || typeof item.title !== 'string' || !item.title.trim() || !parseDate(item.date)) throw new Error('Invalid milestone');
-    const category = catById(item.category).id;
+    if (!item || typeof item.title !== 'string' || !item.title.trim()) throw new Error('Invalid record');
     const id = typeof item.id === 'string' && item.id.length > 0 && item.id.length <= 120 && !seen.has(item.id) ? item.id : newId();
     seen.add(id);
+    if (isVaccination(item)) return normalizeVaccination({ ...item, id }, parseDate);
+    if (!parseDate(item.date)) throw new Error('Invalid milestone');
+    const category = catById(item.category).id;
     const interval = Number(item.intervalNum);
     return {
       ...item, id, category,
@@ -704,12 +728,17 @@ async function importData(file) {
     return;
   }
   const merge = Boolean(sync?.signedIn);
-  const scope = merge ? 'This adds milestones to your account and updates any matching entries.' : 'This replaces the milestones saved on this device.';
-  const count = `${items.length} milestone${items.length === 1 ? '' : 's'}`;
+  const fullBackup = data?.version === 2 || items.some(isVaccination);
+  const scope = merge ? 'This adds records to your account and updates matching entries.'
+    : fullBackup ? 'This replaces the records saved on this device.' : 'This replaces the milestones saved on this device.';
+  const count = describeItems(items);
   if (!confirm(`Restore ${count}? ${scope}`)) return;
-  const updated = updateItems(current => merge ? [...new Map([...current, ...items].map(item => [item.id, item])).values()] : items);
+  const updated = updateItems(current => {
+    if (merge) return [...new Map([...current, ...items].map(item => [item.id, item])).values()];
+    return fullBackup ? items : [...current.filter(isVaccination), ...items];
+  });
   if (!updated) {
-    setBackupStatus('Couldn’t save the restored milestones. Try again.', true);
+    setBackupStatus('Couldn’t save the restored records. Try again.', true);
     return;
   }
   const preferences = data?.settings;
@@ -740,14 +769,17 @@ function refreshAccount() {
     passwordSettings.open = false;
     $('#setPasswordForm').reset();
   }
-  const count = signedIn ? deviceItems().length : 0;
-  $('#moveLocalBtn').hidden = count === 0;
-  $('#moveLocalBtn').textContent = `Move ${count} milestone${count === 1 ? '' : 's'} from this device`;
+  const localItems = signedIn ? deviceItems() : [];
+  $('#moveLocalBtn').hidden = !localItems.length;
+  $('#moveLocalBtn').textContent = `Move ${describeItems(localItems)} from this device`;
   const status = sync?.status || 'Cloud sync is awaiting setup. You can keep using Ellie on this device.';
   $('#syncStatus').textContent = signedIn || needsVerification ? `${sync.email} · ${status}` : status;
   const confirmed = sync?.confirmedCount;
   $('#cloudCount').hidden = !signedIn || confirmed == null;
-  $('#cloudCount').textContent = `${confirmed} milestone${confirmed === 1 ? '' : 's'} in your account at last sync`;
+  if (confirmed != null) {
+    const vaccinationCount = sync.confirmedVaccinationCount;
+    $('#cloudCount').textContent = `${describeRecords(confirmed - vaccinationCount, vaccinationCount)} in your account at last sync`;
+  }
   settings.querySelectorAll('#accountForm button, #verificationActions button, #accountActions button, #googleSignInBtn, #setPasswordForm button')
     .forEach(button => { button.disabled = accountBusy; });
 }
@@ -828,30 +860,30 @@ function signOut() {
 async function moveLocalData() {
   const items = deviceItems();
   if (!sync?.signedIn || accountBusy || !items.length) return;
-  if (!confirm(`Move ${items.length} saved milestone${items.length === 1 ? '' : 's'} to ${sync.email}?`)) return;
+  const label = describeItems(items);
+  if (!confirm(`Move ${label} to ${sync.email}?`)) return;
   let validItems;
   try {
     validItems = normalizeBackup(items);
   } catch {
-    accountFeedback('Ellie couldn’t read some milestones. Save a backup before moving them.', true);
+    accountFeedback('Ellie couldn’t read some records. Save a backup before moving them.', true);
     return;
   }
   accountBusy = true;
   refreshAccount();
-  accountFeedback('Checking each milestone against your account…');
-  const label = items.length === 1 ? 'milestone' : 'milestones';
+  accountFeedback('Checking each record against your account…');
   try {
     const confirmed = await sync.adopt(validItems);
     if (confirmed === null) {
       accountFeedback('Ellie couldn’t confirm the transfer. Your originals are on this device. Try again when online.', true);
     } else if (confirmed !== items.length) {
-      accountFeedback(`Confirmed ${confirmed} of ${items.length} ${label} in your account. Your originals are on this device.`, true);
+      accountFeedback(`Confirmed ${confirmed} of ${items.length} records in your account. Your originals are on this device.`, true);
     } else if (JSON.stringify(deviceItems()) !== JSON.stringify(items)) {
-      accountFeedback(`Confirmed all ${items.length} ${label}. Ellie kept the local copy because it changed during the transfer.`, true);
+      accountFeedback(`Confirmed all ${label}. Ellie kept the local copy because it changed during the transfer.`, true);
     } else if (writeStorage(STORE_KEY, [])) {
-      accountFeedback(`Synced all ${items.length} ${label} to your account.`);
+      accountFeedback(`Synced all ${label} to your account.`);
     } else {
-      accountFeedback(`Synced all ${items.length} ${label}. Ellie couldn’t remove the original local copy.`, true);
+      accountFeedback(`Synced all ${label}. Ellie couldn’t remove the original local copy.`, true);
     }
   } catch {
     accountFeedback('Ellie couldn’t complete the transfer. Your originals are on this device.', true);
@@ -927,7 +959,12 @@ $('#filters').replaceChildren(...[{ id: 'all', label: 'All' }, ...CATEGORIES].ma
 
 ['#tabHome', '#brandHome'].forEach(selector => $(selector).addEventListener('click', () => setTab('home')));
 ['#tabList', '#viewAllBtn'].forEach(selector => $(selector).addEventListener('click', () => setTab('list')));
-['#addBtn', '#emptyAddBtn'].forEach(selector => $(selector).addEventListener('click', () => openSheet()));
+$('#tabVaccinations').addEventListener('click', () => setTab('vaccinations'));
+$('#emptyAddBtn').addEventListener('click', () => openSheet());
+$('#addBtn').addEventListener('click', () => {
+  if (state.view === 'vaccinations') vaccinations.open();
+  else openSheet();
+});
 $('#featuredMilestone').addEventListener('click', () => openSheet(state.featuredId));
 $('#milestoneSearch').addEventListener('input', event => {
   state.search = event.target.value;
@@ -976,7 +1013,7 @@ $('#importFile').addEventListener('change', event => {
 $('#clearBtn').addEventListener('click', () => {
   const location = sync?.signedIn ? 'from your account' : 'from this device';
   if (!confirm(`Delete all milestones ${location}?`)) return;
-  if (updateItems(() => [])) {
+  if (updateItems(current => current.filter(isVaccination))) {
     render();
     refreshSettings();
     setBackupStatus('Milestones deleted.');
@@ -1057,6 +1094,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) rend
 if (storage?.persist) void storage.persist().catch(() => {});
 if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js').catch(() => {});
 
+const vaccinations = window.EllieVaccinations.setup({
+  getItems: () => state.items,
+  accountEmail: () => sync?.signedIn ? sync.email : null,
+  updateItems, redraw: render, parseDate, fmtDate, newId, announce,
+});
 applyTheme();
 render();
 try {

@@ -21,6 +21,7 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
   let lastItems = '';
   let lastStatus = '';
   let confirmedCount = null;
+  let confirmedVaccinationCount = 0;
 
   function publish() {
     if (!account) {
@@ -49,6 +50,7 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
     if (next?.id !== account?.id) {
       account = next;
       confirmedCount = null;
+      confirmedVaccinationCount = 0;
       lastItems = '';
       publish();
     }
@@ -113,6 +115,7 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
           return false;
         }
         confirmedCount = data.filter(row => row.item !== null).length;
+        confirmedVaccinationCount = data.filter(row => window.EllieVaccinations.isRecord(row.item)).length;
         publish();
         status(remaining.length ? 'Changes waiting to sync' : 'All changes synced');
         if (remaining.length) setTimeout(() => { void refresh(); }, 0);
@@ -190,6 +193,7 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
     get email() { return auth.currentUser?.email; },
     get status() { return lastStatus; },
     get confirmedCount() { return confirmedCount; },
+    get confirmedVaccinationCount() { return confirmedVaccinationCount; },
     updateItems: saveChanges,
     async adopt(items) {
       const id = account?.id;
@@ -202,7 +206,10 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
       if (!queued || !await refresh() || account?.id !== id) return null;
 
       const remote = new Map(load(id).rows.map(row => [row.id, row.item]));
-      const fields = ['title', 'date', 'category', 'mode', 'notes', 'intervalNum', 'intervalUnit', 'createdAt'];
+      const fields = [
+        'title', 'date', 'category', 'mode', 'notes', 'intervalNum', 'intervalUnit', 'createdAt',
+        'kind', 'child', 'color', 'status', 'dueDate', 'givenDate', 'dose', 'brand', 'batch', 'site',
+      ];
       return items.filter(item => {
         const copy = remote.get(item.id);
         return copy && fields.every(field => copy[field] === item[field]);
