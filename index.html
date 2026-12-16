@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <header class="topbar">
@@ -195,10 +195,21 @@
           <button class="text-button" id="resendEmailBtn" type="button">Resend email</button>
         </div>
         <button class="settings-action" id="googleSignInBtn" type="button" hidden>Continue with Google</button>
+        <p class="help" id="appleSignInHint" hidden>To use your Google account here, sign in with Google in Ellie on your computer and choose <strong>Set Ellie password</strong>. <span id="appleSignOutHint" hidden>Sign out of the verification screen here first.</span> Then sign in here with your email and Ellie password.</p>
         <div class="account-actions" id="accountActions" hidden>
           <button class="settings-action" id="moveLocalBtn" type="button" hidden></button>
           <button class="text-button" id="signOutBtn" type="button">Sign out</button>
         </div>
+        <details id="passwordSettings" hidden>
+          <summary class="text-button">Set Ellie password</summary>
+          <form class="account-form" id="setPasswordForm">
+            <label class="field">
+              <span>New password</span>
+              <input id="newAccountPassword" type="password" autocomplete="new-password" minlength="8" required />
+            </label>
+            <button class="primary-button" type="submit">Save password</button>
+          </form>
+        </details>
         <p class="settings-status" id="accountFeedback" role="status" hidden></p>
       </section>
 
@@ -231,9 +242,9 @@
     </div>
   </dialog>
 
-  <script src="sync-config.js?v=18"></script>
-  <script src="vendor/firebase-browser.min.js?v=18"></script>
-  <script src="sync.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="sync-config.js?v=19"></script>
+  <script src="vendor/firebase-browser.min.js?v=19"></script>
+  <script src="sync.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>

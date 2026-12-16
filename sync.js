@@ -56,7 +56,7 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
       if (confirmedCount === null) status('Connecting…');
       void refresh();
     } else {
-      status(user ? 'Verify your email or continue with Google to turn on sync.' : 'Sign in with the same account on each device to sync your milestones.');
+      status(user ? 'Verify your email to turn on sync.' : 'Sign in with the same account on each device to sync your milestones.');
     }
   }
 
@@ -182,6 +182,11 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
   return {
     get signedIn() { return Boolean(account); },
     get needsVerification() { return Boolean(auth.currentUser && !auth.currentUser.emailVerified); },
+    get canSetPassword() {
+      const user = auth.currentUser;
+      return Boolean(user?.emailVerified && user.uid === account?.id
+        && user.providerData.some(info => info.providerId === 'google.com'));
+    },
     get email() { return auth.currentUser?.email; },
     get status() { return lastStatus; },
     get confirmedCount() { return confirmedCount; },
@@ -212,6 +217,11 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
       provider.setCustomParameters({ prompt: 'select_account' });
       const { user } = await firebase.signInWithPopup(auth, provider, firebase.browserPopupRedirectResolver);
       setAccount(user);
+    },
+    async setPassword(password) {
+      const user = auth.currentUser;
+      if (!user?.emailVerified || user.uid !== account?.id) throw new Error('Sign in to Ellie first');
+      await firebase.updatePassword(user, password);
     },
     async createAccount(email, password) {
       const { user } = await firebase.createUserWithEmailAndPassword(auth, email, password);

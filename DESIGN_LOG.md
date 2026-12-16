@@ -2,6 +2,11 @@
 
 ## Decisions
 
+### 2026-12-16 — Use direct password sign-in in the iPhone Home Screen app
+
+- Let a verified Google user set an Ellie password in a computer browser. The same account can then sign in directly in the original Home Screen app, which holds the saved milestones. [Firebase password setup](https://firebase.google.com/docs/auth/web/manage-users#set_a_users_password)
+- In the iPhone Home Screen app, show the steps for signing in directly. Firebase's popup flow can wait for a response indefinitely when iOS fails to open its separate sign-in window.
+
 ### 2026-12-16 — Let Gmail users verify through Google sign-in
 
 - Offer **Continue with Google** on the account form and while email verification is pending. Firebase verifies the identity through Google, and Firestore still checks for a verified owner before accepting milestone writes. [Firebase Google sign-in](https://firebase.google.com/docs/auth/web/google-signin)
@@ -49,6 +54,10 @@
 
 ## Review feedback
 
+### 2026-12-16 — Google sign-in did nothing on the iPhone
+
+- Sabarish reported in this chat that the Google sign-in button registered his tap and showed no window or result. Prepared a direct sign-in path for the original app. Publishing and the iPhone transfer are open.
+
 ### 2026-12-16 — The verification email never arrived
 
 - Sabarish reported in this chat that Ellie said the email was sent and he checked the intended inbox and Spam.
@@ -61,6 +70,11 @@
 - **Open:** Preserve the 12 saved milestones when the redesigned app is published. Retain the existing app address and use a JSON export for an independent copy that includes notes and repeat intervals.
 
 ## Iterations
+
+### 2026-12-16 — Added password setup after Google sign-in
+
+- Tested the iPhone Home Screen guidance, verified Google account password setup, password sign-in, and transfer of all 12 sample milestones in a browser simulation.
+- The Firebase Authentication emulator confirmed that the new password opened the same verified account, including when an unverified password account already existed.
 
 ### 2026-12-16 — Added Google sign-in to the existing Ellie installation
 

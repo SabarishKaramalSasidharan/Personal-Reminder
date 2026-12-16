@@ -727,11 +727,19 @@ async function importData(file) {
 function refreshAccount() {
   const signedIn = Boolean(sync?.signedIn);
   const needsVerification = Boolean(sync?.needsVerification);
+  const appleHomeScreen = navigator.standalone === true;
   $('#accountForm').hidden = !sync || signedIn || needsVerification;
   $('#verificationActions').hidden = !needsVerification;
   $('#accountActions').hidden = !signedIn && !needsVerification;
-  $('#googleSignInBtn').hidden = !sync || signedIn;
-  $('#googleSignInBtn').disabled = accountBusy;
+  $('#googleSignInBtn').hidden = !sync || signedIn || appleHomeScreen;
+  $('#appleSignInHint').hidden = !sync || signedIn || !appleHomeScreen;
+  $('#appleSignOutHint').hidden = !needsVerification;
+  const passwordSettings = $('#passwordSettings');
+  passwordSettings.hidden = !sync?.canSetPassword;
+  if (passwordSettings.hidden && passwordSettings.open) {
+    passwordSettings.open = false;
+    $('#setPasswordForm').reset();
+  }
   const count = signedIn ? deviceItems().length : 0;
   $('#moveLocalBtn').hidden = count === 0;
   $('#moveLocalBtn').textContent = `Move ${count} milestone${count === 1 ? '' : 's'} from this device`;
@@ -740,7 +748,7 @@ function refreshAccount() {
   const confirmed = sync?.confirmedCount;
   $('#cloudCount').hidden = !signedIn || confirmed == null;
   $('#cloudCount').textContent = `${confirmed} milestone${confirmed === 1 ? '' : 's'} in your account at last sync`;
-  settings.querySelectorAll('#accountForm button, #verificationActions button, #accountActions button')
+  settings.querySelectorAll('#accountForm button, #verificationActions button, #accountActions button, #googleSignInBtn, #setPasswordForm button')
     .forEach(button => { button.disabled = accountBusy; });
 }
 
@@ -756,6 +764,7 @@ function accountError(error, fallback) {
   if (error?.code === 'auth/too-many-requests') return 'Too many attempts. Wait a moment before trying again.';
   if (error?.code === 'auth/email-already-in-use') return 'An account already uses that email. Sign in or reset your password.';
   if (error?.code === 'auth/weak-password') return 'Choose a stronger password.';
+  if (error?.code === 'auth/requires-recent-login') return 'Sign in with Google again, then set your Ellie password.';
   if (error?.code === 'auth/operation-not-allowed') return 'This sign-in method is awaiting setup in Firebase.';
   if (error?.code === 'auth/unauthorized-domain') return 'Google sign-in is awaiting setup for this Ellie address.';
   if (error?.code === 'auth/popup-blocked') return 'Your browser blocked the Google window. Allow pop-ups and try again.';
@@ -979,11 +988,29 @@ $('#notifBtn').addEventListener('click', toggleNotifications);
 $('#accountForm').addEventListener('submit', signIn);
 $('#createAccountBtn').addEventListener('click', createAccount);
 $('#googleSignInBtn').addEventListener('click', () => accountAction(async () => {
+  accountFeedback('Opening Google sign-in…');
   await sync.signInWithGoogle();
   $('#accountPassword').value = '';
   accountFeedback(sync.signedIn ? 'Signed in with Google.' : 'Choose a verified Google account to turn on sync.');
   $('#settingsTitle').focus();
 }, 'Couldn’t sign in with Google. Try again.'));
+$('#setPasswordForm').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!sync?.canSetPassword) return;
+  const password = $('#newAccountPassword');
+  if (password.value.length < 8) {
+    accountFeedback('Choose a password with at least 8 characters.', true);
+    password.focus();
+    return;
+  }
+  return accountAction(async () => {
+    await sync.setPassword(password.value);
+    event.target.reset();
+    $('#passwordSettings').open = false;
+    $('#passwordSettings summary').focus();
+    accountFeedback('Password saved. On your iPhone, sign in with your email and this Ellie password.');
+  }, 'Couldn’t save your Ellie password. Try again.');
+});
 $('#checkEmailBtn').addEventListener('click', () => accountAction(async () => {
   const verified = await sync.checkVerification();
   accountFeedback(verified ? 'Email verified.' : 'Open the link in your verification email, then try again.', !verified);

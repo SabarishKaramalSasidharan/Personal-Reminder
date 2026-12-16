@@ -15,13 +15,13 @@ Update Ellie at the same address and keep using the same home-screen icon to ret
 ## Use account sync
 
 1. In the original iPhone app, use **Settings → Save or share backup** and save the file in Files. Keep the current home-screen app installed.
-2. In **Settings → Account & sync**, choose **Continue with Google** and select your Google account. You can also create an account with an email and password, open the verification link, then return to Ellie and tap **I verified my email**.
+2. In **Settings → Account & sync**, sign in with your Ellie email and password. For a new email account, tap **Create account**, open the verification link, then return to Ellie and tap **I verified my email**. You can also set up your Ellie password using Google on your computer.
 3. Choose **Move milestones from this device**. Ellie keeps the original list on the phone until the account confirms the transferred records. Check the confirmation and the count under **Account & sync**.
-4. Sign in the same way in Ellie on another device and confirm that its **Milestones** tab shows the same list and count.
+4. Sign in to the same account in Ellie on another device and confirm that its **Milestones** tab shows the same list and count.
 
 If Ellie opens with an empty list before sign-in, use **Settings → Restore from backup** with the file saved in step 1. Then sign in and move the restored milestones to your account.
 
-If the Google sign-in window is blocked in the Home Screen app, open the published Ellie link in Safari, sign in there, and use **Settings → Restore from backup** to upload the saved file.
+To set up your iPhone using Google, open the published Ellie link in your computer’s browser. Choose **Continue with Google** in **Settings → Account & sync**, then **Set Ellie password** and **Save password**. On the iPhone, sign out of any pending verification session, sign in with your Google email address and the Ellie password you just saved, then transfer the milestones from the original Home Screen app.
 
 Changes are stored on the phone first. Ellie syncs when it opens, when it reconnects, and about every 20 seconds while open. If two phones change the same milestone, the newest edit timestamp wins. Appearance and your greeting name are set per device. Backups can still be saved separately. Restoring a backup while signed in adds its milestones and updates matching entries. Restoring while signed out replaces the local list.
 
