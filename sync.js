@@ -56,7 +56,7 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
       if (confirmedCount === null) status('Connecting…');
       void refresh();
     } else {
-      status(user ? 'Verify your email to turn on sync.' : 'Sign in with the same email on each phone to sync your milestones.');
+      status(user ? 'Verify your email or continue with Google to turn on sync.' : 'Sign in with the same account on each device to sync your milestones.');
     }
   }
 
@@ -205,6 +205,12 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
     },
     async signIn(email, password) {
       const { user } = await firebase.signInWithEmailAndPassword(auth, email, password);
+      setAccount(user);
+    },
+    async signInWithGoogle() {
+      const provider = new firebase.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const { user } = await firebase.signInWithPopup(auth, provider, firebase.browserPopupRedirectResolver);
       setAccount(user);
     },
     async createAccount(email, password) {

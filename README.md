@@ -14,19 +14,21 @@ Update Ellie at the same address and keep using the same home-screen icon to ret
 
 ## Use account sync
 
-1. In the original iPhone app, use **Settings → Export backup** and save the file in Files. Keep the current home-screen app installed.
-2. Once the update is published, open Ellie from the same home-screen icon. In **Settings → Account & sync**, enter an email and password and choose **Create account**. Open the verification link sent to your email, then return to Ellie and tap **I verified my email**. On another device, use **Sign in** with the same email and password.
+1. In the original iPhone app, use **Settings → Save or share backup** and save the file in Files. Keep the current home-screen app installed.
+2. In **Settings → Account & sync**, choose **Continue with Google** and select your Google account. You can also create an account with an email and password, open the verification link, then return to Ellie and tap **I verified my email**.
 3. Choose **Move milestones from this device**. Ellie keeps the original list on the phone until the account confirms the transferred records. Check the confirmation and the count under **Account & sync**.
-4. Sign in with the same email in Ellie on another device and confirm that its **Milestones** tab shows the same list and count.
+4. Sign in the same way in Ellie on another device and confirm that its **Milestones** tab shows the same list and count.
 
 If Ellie opens with an empty list before sign-in, use **Settings → Restore from backup** with the file saved in step 1. Then sign in and move the restored milestones to your account.
+
+If the Google sign-in window is blocked in the Home Screen app, open the published Ellie link in Safari, sign in there, and use **Settings → Restore from backup** to upload the saved file.
 
 Changes are stored on the phone first. Ellie syncs when it opens, when it reconnects, and about every 20 seconds while open. If two phones change the same milestone, the newest edit timestamp wins. Appearance and your greeting name are set per device. Backups can still be saved separately. Restoring a backup while signed in adds its milestones and updates matching entries. Restoring while signed out replaces the local list.
 
 ## Connect Ellie to Firebase
 
 1. Create a separate project in the [Firebase console](https://console.firebase.google.com/) and register Ellie as a Web app under **Project settings → Your apps**.
-2. Under **Authentication → Sign-in method**, enable **Email/Password**.
+2. Under **Authentication → Sign-in method**, enable **Email/Password** and **Google**. Under **Authentication → Settings → Authorized domains**, add the hostname of the published app (`sabarishkaramalsasidharan.github.io` for Ellie).
 3. Create the default **Cloud Firestore** database in **Production mode**. Open its **Rules** tab, paste [firestore.rules](firestore.rules), and publish the rules. They allow access to milestones only by the matching user ID with a verified email address.
 4. Copy the Web app's `firebaseConfig` from Project settings into [sync-config.js](sync-config.js) and publish Ellie at its existing address. The app uses browser configuration from the Web app registration.
 

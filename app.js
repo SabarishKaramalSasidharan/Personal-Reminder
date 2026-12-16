@@ -730,6 +730,8 @@ function refreshAccount() {
   $('#accountForm').hidden = !sync || signedIn || needsVerification;
   $('#verificationActions').hidden = !needsVerification;
   $('#accountActions').hidden = !signedIn && !needsVerification;
+  $('#googleSignInBtn').hidden = !sync || signedIn;
+  $('#googleSignInBtn').disabled = accountBusy;
   const count = signedIn ? deviceItems().length : 0;
   $('#moveLocalBtn').hidden = count === 0;
   $('#moveLocalBtn').textContent = `Move ${count} milestone${count === 1 ? '' : 's'} from this device`;
@@ -754,6 +756,11 @@ function accountError(error, fallback) {
   if (error?.code === 'auth/too-many-requests') return 'Too many attempts. Wait a moment before trying again.';
   if (error?.code === 'auth/email-already-in-use') return 'An account already uses that email. Sign in or reset your password.';
   if (error?.code === 'auth/weak-password') return 'Choose a stronger password.';
+  if (error?.code === 'auth/operation-not-allowed') return 'This sign-in method is awaiting setup in Firebase.';
+  if (error?.code === 'auth/unauthorized-domain') return 'Google sign-in is awaiting setup for this Ellie address.';
+  if (error?.code === 'auth/popup-blocked') return 'Your browser blocked the Google window. Allow pop-ups and try again.';
+  if (error?.code === 'auth/popup-closed-by-user') return 'The Google window closed before sign-in finished. Try again.';
+  if (error?.code === 'auth/account-exists-with-different-credential') return 'This email uses another sign-in method. Sign in the way you used before.';
   return fallback;
 }
 
@@ -971,6 +978,12 @@ $('#clearBtn').addEventListener('click', () => {
 $('#notifBtn').addEventListener('click', toggleNotifications);
 $('#accountForm').addEventListener('submit', signIn);
 $('#createAccountBtn').addEventListener('click', createAccount);
+$('#googleSignInBtn').addEventListener('click', () => accountAction(async () => {
+  await sync.signInWithGoogle();
+  $('#accountPassword').value = '';
+  accountFeedback(sync.signedIn ? 'Signed in with Google.' : 'Choose a verified Google account to turn on sync.');
+  $('#settingsTitle').focus();
+}, 'Couldn’t sign in with Google. Try again.'));
 $('#checkEmailBtn').addEventListener('click', () => accountAction(async () => {
   const verified = await sync.checkVerification();
   accountFeedback(verified ? 'Email verified.' : 'Open the link in your verification email, then try again.', !verified);

@@ -2,6 +2,11 @@
 
 ## Decisions
 
+### 2026-12-16 — Let Gmail users verify through Google sign-in
+
+- Offer **Continue with Google** on the account form and while email verification is pending. Firebase verifies the identity through Google, and Firestore still checks for a verified owner before accepting milestone writes. [Firebase Google sign-in](https://firebase.google.com/docs/auth/web/google-signin)
+- Keep the explicit transfer from the original installation so the owner can confirm the destination account and the number of milestones before uploading.
+
 ### 2026-12-04 — Give Ellie a separate Firebase project
 
 - **Agreed with Sabarish:** use an Ellie-only Firebase project. Cloud Firestore stores milestones and Firebase Authentication signs users in. Firestore rules limit each list to its verified owner.
@@ -44,6 +49,11 @@
 
 ## Review feedback
 
+### 2026-12-16 — The verification email never arrived
+
+- Sabarish reported in this chat that Ellie said the email was sent and he checked the intended inbox and Spam.
+- Sabarish confirmed the Google sign-in settings in Firebase. The transfer from the iPhone is open.
+
 ### 2026-12-03 — Sabarish shared Ellie’s iPhone screens
 
 - **Source:** Four screenshots supplied by Sabarish in this chat.
@@ -51,6 +61,11 @@
 - **Open:** Preserve the 12 saved milestones when the redesigned app is published. Retain the existing app address and use a JSON export for an independent copy that includes notes and repeat intervals.
 
 ## Iterations
+
+### 2026-12-16 — Added Google sign-in to the existing Ellie installation
+
+- Added **Continue with Google** and updated the offline app cache so the installed app can pick up the sign-in option without moving addresses.
+- A browser simulation kept all 12 sample records through a canceled sign-in and a failed upload, then verified all 12 records and their fields after retrying and signing in on a second device. The iPhone transfer is pending.
 
 ### 2026-12-04 — Prepared the Firebase release for Ellie’s existing address
 

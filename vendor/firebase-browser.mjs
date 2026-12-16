@@ -1,7 +1,8 @@
 export { initializeApp } from 'firebase/app';
 export {
-  browserLocalPersistence, createUserWithEmailAndPassword, getIdToken, initializeAuth,
+  browserLocalPersistence, browserPopupRedirectResolver, createUserWithEmailAndPassword,
+  getIdToken, GoogleAuthProvider, initializeAuth,
   onAuthStateChanged, reload, sendEmailVerification, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signOut,
+  signInWithEmailAndPassword, signInWithPopup, signOut,
 } from 'firebase/auth';
 export { collection, doc, getDocs, getFirestore, runTransaction, setLogLevel } from 'firebase/firestore/lite';
