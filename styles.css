@@ -347,9 +347,109 @@ h1 {
 }
 .vaccination-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 12px; }
 .vaccination-tools .segments { padding: 0; }
-.vaccination-tools > .text-button { margin-inline-start: auto; }
+.hero__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 14px; }
+.hero__heading > .text-button { flex: none; }
+.hero__heading:has(#importVaccinationsBtn:not([hidden])) { flex-wrap: wrap; }
+.hero__heading:has(#importVaccinationsBtn:not([hidden])) h1 { overflow-wrap: normal; }
 .vaccination-groups { display: grid; gap: 24px; }
 .vaccination-groups h2 { font-family: var(--display); font-size: 1.22rem; margin-bottom: 9px; }
+.next-vaccine {
+  display: grid;
+  gap: 17px;
+  padding: clamp(18px, 4vw, 30px);
+  margin-block: 4px 25px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+}
+.next-vaccine__header, .next-vaccine__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.next-vaccine__header { justify-content: space-between; }
+.next-vaccine__header p { font-size: .85rem; font-weight: 750; color: var(--accent); }
+.next-vaccine__header span {
+  padding: 5px 10px;
+  border-radius: 100px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: .81rem;
+  font-weight: 700;
+}
+.next-vaccine h2 { font-family: var(--display); font-size: clamp(1.65rem, 5.5vw, 2.6rem); line-height: 1.08; overflow-wrap: anywhere; }
+.next-vaccine__child { margin-top: 8px; color: var(--muted); font-size: .88rem; }
+.next-vaccine__dates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--child-surface, var(--inset));
+}
+.next-vaccine__dates dt, .next-vaccine__hint { color: var(--muted); font-size: .78rem; }
+.next-vaccine__dates dd { margin: 4px 0 0; font-size: .89rem; font-weight: 740; }
+.next-vaccine__hint { margin: -10px 0 0; }
+.vaccine-plan-empty { margin-block: 4px 24px; padding-block: 23px; }
+.vaccination-groups details { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.vaccination-groups summary { min-height: 44px; padding: 12px 15px; cursor: pointer; font-size: .92rem; font-weight: 700; }
+.vaccination-groups details > .list { padding: 0 9px 9px; }
+.vaccination-timeline { margin-top: clamp(26px, 5vw, 42px); }
+.vaccination-timeline > h2 { font-family: var(--display); font-size: clamp(1.46rem, 5vw, 2.05rem); }
+.timeline-month { margin-top: 18px; }
+.timeline-month h3 { margin: 0 0 7px; color: var(--muted); font-size: .83rem; font-weight: 720; }
+.timeline-days { margin: 0; padding: 0; list-style: none; }
+.timeline-days li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+.timeline-days time { padding-block: 12px; color: var(--ink); font-size: .82rem; font-weight: 750; }
+.timeline-day__records { position: relative; min-width: 0; border-inline-start: 1px solid var(--line); padding: 0 0 12px 14px; }
+.timeline-day__records::before {
+  position: absolute;
+  inset-inline-start: -4px;
+  top: 16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  content: '';
+}
+.timeline-record {
+  position: relative;
+  display: grid;
+  width: 100%;
+  min-height: 48px;
+  gap: 4px;
+  padding: 10px 20px 10px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.timeline-record::after { position: absolute; inset-inline-end: 1px; top: 11px; content: '›'; color: var(--muted); }
+.timeline-record__detail { color: var(--muted); font-size: .8rem; }
+.vaccination-identity { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 7px; }
+.vaccination-child-label {
+  max-width: 100%;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--child-surface, var(--inset));
+  color: var(--child-ink, var(--ink));
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+.vaccination-plan { display: grid; gap: 7px; margin: 0; min-inline-size: 0; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.vaccination-plan legend { padding-inline: 3px; color: var(--ink); font-size: .87rem; font-weight: 740; }
+.vaccination-plan__option { display: flex; gap: 9px; align-items: center; min-height: 44px; color: var(--muted); font-size: .86rem; }
+.vaccination-plan__option input { width: 17px; height: 17px; accent-color: var(--accent); flex: none; }
+.home-vaccine {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  margin-block: 14px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.home-vaccine__label { color: var(--accent); font-size: .78rem; font-weight: 740; }
+#homeVaccinationDate { color: var(--muted); font-size: .8rem; }
 #vaccinationImportStatus { margin-bottom: 12px; }
 #view-vaccinations [data-color="blue"] { --child-ink: var(--family); --child-surface: var(--family-bg); }
 #view-vaccinations [data-color="pink"] { --child-ink: var(--anniversary); --child-surface: var(--anniversary-bg); }
@@ -363,20 +463,56 @@ h1 {
 .vaccination-filter[aria-pressed="true"] { color: var(--child-ink, var(--accent)); background: var(--child-surface, var(--accent-soft)); }
 .vaccination-card {
   display: grid;
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--child-ink, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+}
+.vaccination-card__record {
+  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 12px;
   align-items: center;
   min-height: 64px;
   padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--child-ink, var(--line));
   border-radius: 14px;
-  background: var(--surface);
   text-align: start;
+}
+.vaccination-card .vaccination-card__done {
+  justify-self: end;
+  margin: 0 12px 10px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
 }
 .vaccination-card strong { overflow-wrap: anywhere; }
 .vaccination-card__detail { grid-column: 1; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
 .vaccination-card__date { grid-area: 1 / 2 / 3; color: var(--muted); font-size: .8rem; text-align: end; }
+#view-vaccinations[data-all-children] :is([data-color="blue"], [data-color="pink"]) {
+  --child-tint: var(--child-surface);
+  --child-tint: color-mix(in srgb, var(--child-surface) 70%, var(--surface));
+  --child-line: var(--line);
+  --child-line: color-mix(in srgb, var(--child-ink) 26%, var(--line));
+}
+#view-vaccinations[data-all-children] .vaccination-filter:is([data-color="blue"], [data-color="pink"]) {
+  border-color: var(--child-line);
+  background: var(--child-tint);
+  color: var(--child-ink);
+}
+#view-vaccinations[data-all-children] :is(.next-vaccine, .vaccination-card):is([data-color="blue"], [data-color="pink"]) {
+  border-color: var(--child-line);
+  border-inline-start: 4px solid var(--child-ink);
+  background: var(--child-tint);
+}
+#view-vaccinations[data-all-children] .timeline-record:is([data-color="blue"], [data-color="pink"]) {
+  margin-bottom: 6px;
+  padding-inline: 10px 23px;
+  border: 1px solid var(--child-line);
+  border-inline-start: 3px solid var(--child-ink);
+  border-radius: 10px;
+  background: var(--child-tint);
+}
+#view-vaccinations[data-all-children] .timeline-record:is([data-color="blue"], [data-color="pink"])::after { inset-inline-end: 8px; }
 .vaccination-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .vaccination-fields :is(input, select) { width: 100%; min-width: 0; }
 .chip svg { width: 17px; height: 17px; color: var(--category-ink, currentColor); }
@@ -612,6 +748,8 @@ h1 {
   .card { grid-template-columns: auto minmax(0, 1fr) minmax(0, 32%); }
   .chevron { display: none; }
   .sheet__nav { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #vaccinationSheet .sheet__nav .primary-button { max-width: 90px; }
+  .hero__heading:has(#importVaccinationsBtn:not([hidden])) h1 { font-size: 1.875rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

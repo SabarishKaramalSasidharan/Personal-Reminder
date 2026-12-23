@@ -330,6 +330,7 @@ function announce(message) {
 
 function renderHero() {
   $('#heroSub').hidden = state.view === 'vaccinations';
+  $('#importVaccinationsBtn').hidden = state.view !== 'vaccinations';
   if (state.view === 'home') {
     const hour = new Date().getHours();
     const greeting = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -467,11 +468,15 @@ function renderList() {
   $('#filters').querySelectorAll('button').forEach(btn => btn.setAttribute('aria-pressed', String(btn.dataset.category === state.filter)));
 }
 
+let lastRenderedDay = '';
+
 function render() {
+  lastRenderedDay = isoDate(today());
   renderHero();
   renderHome();
   renderList();
-  vaccinations.render();
+  void maybeVaccineNudge(vaccinations.render());
+  refreshNotifications();
 }
 
 function setTab(view) {
@@ -912,13 +917,46 @@ function maybeNudge(attention) {
   else show();
 }
 
+let vaccineAlertInFlight = false;
+
+async function maybeVaccineNudge(upcoming) {
+  if (vaccineAlertInFlight || document.hidden || !state.settings.notifications || window.Notification?.permission !== 'granted') return;
+  const allKeys = upcoming.map(({ item }) => JSON.stringify([item.id, item.dueDate]));
+  const previous = state.settings.vaccineBookingAlerts;
+  const alreadyShown = new Set(Array.isArray(previous) ? previous : []);
+  const pending = allKeys.filter((key, index) => !upcoming[index].appointment
+    && upcoming[index].days <= window.EllieVaccinations.reminderLead && !alreadyShown.has(key));
+  if (!pending.length) return;
+  const options = {
+    body: pending.length === 1 ? 'A vaccine is ready to book. Open Ellie to check the due date.'
+      : 'Vaccines are ready to book. Open Ellie to check the due dates.',
+    icon: 'icons/icon-192.png', tag: 'ellie-vaccine-booking', data: { view: 'vaccines' },
+  };
+  vaccineAlertInFlight = true;
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    if (registration?.active) await registration.showNotification('Book a vaccine appointment', options);
+    else {
+      const notice = new Notification('Book a vaccine appointment', options);
+      notice.onclick = () => { window.focus(); setTab('vaccinations'); };
+    }
+    pending.forEach(key => alreadyShown.add(key));
+    updateSettings({ vaccineBookingAlerts: allKeys.filter(key => alreadyShown.has(key)) });
+  } catch {
+    // A failed alert can be retried when the app is opened again.
+  } finally {
+    vaccineAlertInFlight = false;
+  }
+}
+
 function refreshNotifications() {
   const button = $('#notifBtn');
   const permission = window.Notification?.permission;
+  $('#enableVaccinationAlerts').hidden = !permission || permission === 'denied' || (permission === 'granted' && Boolean(state.settings.notifications));
   button.disabled = !permission || permission === 'denied';
   button.textContent = !permission ? 'Unavailable in this browser' : permission === 'denied' ? 'Blocked in device settings'
     : state.settings.notifications && permission === 'granted' ? 'Pause notifications' : 'Enable notifications';
-  $('#notifHint').textContent = 'Ellie checks for due milestones when you open the app.';
+  $('#notifHint').textContent = 'Ellie checks milestones and 10-day vaccine booking reminders when you open the app. Save a Calendar alert for reminders while Ellie is closed.';
 }
 
 async function toggleNotifications() {
@@ -1022,6 +1060,7 @@ $('#clearBtn').addEventListener('click', () => {
   }
 });
 $('#notifBtn').addEventListener('click', toggleNotifications);
+$('#enableVaccinationAlerts').addEventListener('click', toggleNotifications);
 $('#accountForm').addEventListener('submit', signIn);
 $('#createAccountBtn').addEventListener('click', createAccount);
 $('#googleSignInBtn').addEventListener('click', () => accountAction(async () => {
@@ -1091,16 +1130,26 @@ window.addEventListener('storage', event => {
   if (settings.open) refreshSettings();
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+setInterval(() => {
+  if (!document.hidden && isoDate(today()) !== lastRenderedDay) render();
+}, 60000);
 if (storage?.persist) void storage.persist().catch(() => {});
-if (navigator.serviceWorker) navigator.serviceWorker.register('service-worker.js').catch(() => {});
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', event => {
+    if (event.data?.view === 'vaccines') setTab('vaccinations');
+  });
+}
 
 const vaccinations = window.EllieVaccinations.setup({
   getItems: () => state.items,
   accountEmail: () => sync?.signedIn ? sync.email : null,
-  updateItems, redraw: render, parseDate, fmtDate, newId, announce,
+  updateItems, redraw: render, today, parseDate, daysBetween, fmtDate, newId, announce,
+  showVaccines: () => setTab('vaccinations'),
 });
 applyTheme();
 render();
+if (window.location.hash === '#vaccines') setTab('vaccinations');
 try {
   sync = window.createEllieSync({
     read: readStorage,

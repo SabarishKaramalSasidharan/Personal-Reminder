@@ -10,7 +10,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="apple-touch-icon" href="icons/icon-180.png" />
   <link rel="icon" href="icons/icon-192.png" />
-  <link rel="stylesheet" href="styles.css?v=20" />
+  <link rel="stylesheet" href="styles.css?v=24" />
 </head>
 <body>
   <header class="topbar">
@@ -29,11 +29,19 @@
     <p class="storage-warning" id="storageWarning" role="status" hidden></p>
     <header class="hero">
       <p class="eyebrow" id="heroSub"></p>
-      <h1 id="heroTitle">Ellie</h1>
+      <div class="hero__heading">
+        <h1 id="heroTitle">Ellie</h1>
+        <button class="text-button" id="importVaccinationsBtn" type="button" hidden>Import records</button>
+      </div>
     </header>
 
     <div id="view-home">
       <button class="feature" id="featuredMilestone" type="button" hidden></button>
+      <button class="home-vaccine" id="homeVaccination" type="button" hidden>
+        <span class="home-vaccine__label">Next vaccine</span>
+        <strong id="homeVaccinationTitle"></strong>
+        <span id="homeVaccinationDate"></span>
+      </button>
 
       <div class="dashboard">
         <div class="dashboard__dates">
@@ -85,11 +93,39 @@
     <section id="view-vaccinations" aria-labelledby="heroTitle" hidden>
       <div class="vaccination-tools">
         <nav class="segments" id="vaccinationChildren" aria-label="Filter vaccinations by child" hidden></nav>
-        <button class="text-button" id="importVaccinationsBtn" type="button">Import records</button>
         <input id="vaccinationFile" type="file" accept="application/json,.json" hidden />
       </div>
       <p class="settings-status" id="vaccinationImportStatus" role="status" hidden></p>
+      <article class="next-vaccine" id="nextVaccination" aria-labelledby="nextVaccinationTitle" hidden>
+        <div class="next-vaccine__header">
+          <p>Next vaccine</p>
+          <span id="nextVaccinationCountdown"></span>
+        </div>
+        <div>
+          <h2 id="nextVaccinationTitle"></h2>
+          <p class="next-vaccine__child vaccination-identity" id="nextVaccinationChild"></p>
+        </div>
+        <dl class="next-vaccine__dates">
+          <div><dt>Due date</dt><dd id="nextVaccinationDue"></dd></div>
+          <div><dt id="nextVaccinationPlanLabel">Booking reminder</dt><dd id="nextVaccinationBooking"></dd></div>
+        </dl>
+        <div class="next-vaccine__actions">
+          <button class="primary-button" id="nextVaccinationCalendar" type="button">Save Calendar alert</button>
+          <button class="text-button" id="nextVaccinationDetails" type="button">View record</button>
+          <button class="text-button" id="nextVaccinationGiven" type="button">Mark as done</button>
+          <button class="text-button" id="enableVaccinationAlerts" type="button" hidden>Enable app alerts</button>
+        </div>
+        <p class="next-vaccine__hint" id="nextVaccinationHint"></p>
+      </article>
+      <div class="empty vaccine-plan-empty" id="vaccinationPlanEmpty" hidden>
+        <h2>No upcoming vaccines</h2>
+        <p>Add a confirmed due date from your card or clinic.</p>
+      </div>
       <div class="vaccination-groups" id="vaccinationGroups"></div>
+      <section class="vaccination-timeline" id="vaccinationTimeline" aria-labelledby="vaccinationTimelineTitle" hidden>
+        <h2 id="vaccinationTimelineTitle">Vaccination timeline</h2>
+        <div id="vaccinationTimelineMonths"></div>
+      </section>
       <div class="empty" id="vaccinationEmpty" hidden>
         <h2>No vaccinations recorded</h2>
         <p>Add a dose or import records from a vaccination card.</p>
@@ -176,7 +212,7 @@
     <header class="sheet__nav">
       <button class="text-button" id="cancelVaccinationBtn" type="button">Cancel</button>
       <h2 id="vaccinationSheetTitle" tabindex="-1">New vaccination</h2>
-      <button class="primary-button" type="submit" form="vaccinationForm">Save</button>
+      <button class="primary-button" id="vaccinationSaveBtn" type="submit" form="vaccinationForm">Save</button>
     </header>
     <form class="sheet__content" id="vaccinationForm">
       <p class="inline-message" id="vaccinationFormError" role="alert" hidden></p>
@@ -209,12 +245,23 @@
         <label class="field"><span>Due date</span><input name="dueDate" type="date" /></label>
         <label class="field"><span>Date given</span><input name="givenDate" type="date" /></label>
       </div>
+      <fieldset class="vaccination-plan">
+        <legend>Appointment plan</legend>
+        <label class="vaccination-plan__option" id="vaccinationWeekOption">
+          <input name="planWithinWeek" type="checkbox" value="yes" />
+          <span>Plan within 7 days after the due date</span>
+        </label>
+        <p class="help" id="vaccinationPlanTarget" hidden></p>
+        <label class="field"><span>Booked date <span class="optional">Optional</span></span><input name="appointmentDate" type="date" /></label>
+      </fieldset>
+      <button class="text-button mark-done" id="recordVaccinationGiven" type="button" hidden>Mark as done</button>
       <div class="vaccination-fields">
         <label class="field"><span>Brand <span class="optional">Optional</span></span><input name="brand" maxlength="100" /></label>
         <label class="field"><span>Batch <span class="optional">Optional</span></span><input name="batch" maxlength="60" /></label>
       </div>
       <label class="field"><span>Site or route <span class="optional">Optional</span></span><input name="site" maxlength="60" /></label>
       <label class="field"><span>Notes <span class="optional">Optional</span></span><textarea name="notes" rows="3" maxlength="400"></textarea></label>
+      <button class="text-button" id="vaccinationCalendarBtn" type="button" hidden>Save Calendar alert</button>
       <button class="text-button danger" id="deleteVaccinationBtn" type="button" hidden>Delete vaccination record</button>
     </form>
   </dialog>
@@ -307,10 +354,10 @@
     </div>
   </dialog>
 
-  <script src="sync-config.js?v=20"></script>
-  <script src="vendor/firebase-browser.min.js?v=20"></script>
-  <script src="vaccinations.js?v=20"></script>
-  <script src="sync.js?v=20"></script>
-  <script src="app.js?v=20"></script>
+  <script src="sync-config.js?v=24"></script>
+  <script src="vendor/firebase-browser.min.js?v=24"></script>
+  <script src="vaccinations.js?v=24"></script>
+  <script src="sync.js?v=24"></script>
+  <script src="app.js?v=24"></script>
 </body>
 </html>

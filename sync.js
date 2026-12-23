@@ -212,7 +212,9 @@ window.createEllieSync = function createEllieSync({ read, write, onItems, onStat
       ];
       return items.filter(item => {
         const copy = remote.get(item.id);
-        return copy && fields.every(field => copy[field] === item[field]);
+        return copy && fields.every(field => copy[field] === item[field])
+          && (copy.appointmentDate || '') === (item.appointmentDate || '')
+          && Boolean(copy.planWithinWeek) === Boolean(item.planWithinWeek);
       }).length;
     },
     async signIn(email, password) {

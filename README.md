@@ -29,6 +29,10 @@ Changes are stored on the phone first. Ellie syncs when it opens, when it reconn
 
 Open **Vaccines** and tap **Add** to record a dose or visit. Enter the child and card color, then use **Scheduled**, **Given**, or **Check card** to track the entry. Enter the due date from the card or clinic and the date given when you have it. Tap a child's name to filter the list.
 
+**Next vaccine** uses scheduled due dates and booked appointments. A record with an active planning target stays in the schedule. Other past dates are shown for review. Ellie checks for booking reminders when you open it with notifications enabled. To get an alert while Ellie is closed, use **Save Calendar alert**, then add the downloaded event to your calendar. The alert is 10 days before the recorded due date at 9 a.m. local time. Update the Calendar event if the due date changes.
+
+Open a record to set a seven-day planning target or add the appointment date confirmed by the clinic. After the vaccination, choose **Mark as done** from the schedule, enter the actual date and any details from the card, and tap **Confirm given**. The timeline groups confirmed records by the actual date given. Booked appointments and due dates stay in the schedule until you confirm the dose.
+
 Use **Import records** for an Ellie vaccination records file. Import adds new entries and preserves edits to records already imported. Vaccinations use the same account sync and backup as milestones.
 
 ## Connect Ellie to Firebase

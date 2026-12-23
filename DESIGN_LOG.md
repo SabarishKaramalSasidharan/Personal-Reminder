@@ -2,6 +2,24 @@
 
 ## Decisions
 
+### 2026-12-22 — Carry each child’s color through the combined vaccine view
+
+- Use the saved card color for the next-vaccine panel, scheduled cards, and timeline entries in **All children**. Print each child’s name as a label alongside the color.
+
+### 2026-12-22 — Put the completion action on scheduled cards
+
+- Show **Mark as done** on scheduled vaccination cards, including past dates. The action opens the confirmation form with the date field focused. Saving requires the actual date given.
+
+### 2026-12-22 — Keep appointment planning and confirmation separate
+
+- Keep the original due date and let the account owner set a per-record seven-day planning target or enter the date the clinic booked. Use the actual date given for completed doses. [Ministry of Health and Family Welfare immunization record guidance](https://www.mohfw.gov.in/sites/default/files/Routine%20Immunization%20Manual%20For%20Health%20Workers.pdf#page=141)
+- Require an explicit **Confirm given** action with the actual date. Group the confirmed history in a date-first timeline, with child colors and multiple doses listed together on the same day.
+
+### 2026-12-22 — Lead with the next recorded vaccination date
+
+- Surface the earliest upcoming record on Home and Vaccines. Apply the child filter to the featured record and let parents expand the vaccination history and card-review entries as needed.
+- Show the appointment booking reminder 10 calendar days before the recorded due date. Ellie can alert when opened during that window. A Calendar file includes a 10-day alert at 9 a.m. local time. Delivery from Ellie while closed requires a push service. [WebKit Web Push guidance](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/) · [Apple Calendar import](https://support.apple.com/guide/calendar/import-or-export-calendars-icl1023/mac)
+
 ### 2026-12-16 — Keep vaccinations by child in Ellie
 
 - Use a **Vaccines** tab with child filters, card colors, and separate scheduled, given, and review states. Retain the card's due date and actual vaccination date as separate fields. [National Health Mission immunization record guidance](https://nhm.gov.in/New_Updates_2018/NHM_Components/Immunization/Guildelines_for_immunization/Immunization_Handbook_for_Health_Workers-English.pdf#page=143)
@@ -59,6 +77,22 @@
 
 ## Review feedback
 
+### 2026-12-22 — Make the children easier to distinguish in All children
+
+- Sabarish shared the combined view in this chat and asked for a clearer pink and blue distinction. The local preview now colors each child’s records and filter chip.
+
+### 2026-12-22 — Show a direct action for a completed vaccination
+
+- Sabarish shared the past-date card in this chat and asked for a visible completion button. Added **Mark as done** on the card in the local preview.
+
+### 2026-12-22 — Improve the history and confirm vaccinations manually
+
+- Sabarish shared the past-due visit and the collapsed history in this chat. He asked for seven-day planning, manual vaccination confirmation, and a visual timeline. All three are in the local preview. Publication is open.
+
+### 2026-12-22 — Make the next vaccination and booking date easy to find
+
+- Sabarish shared the active Vaccines screen in this chat and requested a notification 10 days ahead to book the doctor. The local build features the next vaccination with its booking date and provides Calendar export. Closed-app Ellie push setup is open.
+
 ### 2026-12-16 — Track both children's vaccinations from their booklets
 
 - Sabarish shared three booklet photos and identified the blue and pink records in this chat. Handwritten dates and product labels supplied the entries. Grouped visits stay together, and unclear administration details are marked for review.
@@ -80,6 +114,23 @@
 - **Open:** Preserve the 12 saved milestones when the redesigned app is published. Retain the existing app address and use a JSON export for an independent copy that includes notes and repeat intervals.
 
 ## Iterations
+
+### 2026-12-22 — Applied pink and blue to the combined vaccine view
+
+- Verified distinct surfaces for records from both children on the same day, readable name labels in light and dark mode, and the layout at phone and desktop widths.
+
+### 2026-12-22 — Added Mark as done to past-date vaccination cards
+
+- Checked the direct action at 320, 390, and 900 pixels. Canceling preserves the scheduled record. Confirming the actual date moves the entry to the timeline.
+
+### 2026-12-22 — Added clinic appointment planning and a date-first timeline
+
+- Verified the seven-day target, separate booked date, explicit confirmation with an actual date, and same-day grouping at phone and desktop widths. Checked that older account records still match during transfer when appointment fields are blank.
+
+### 2026-12-22 — Added a next-vaccine summary and booking reminders
+
+- Featured the next vaccine on Home and Vaccines, added a booking date and a Calendar alert, and condensed historical rows behind expandable sections. Past scheduled dates remain visible for review.
+- Verified child filtering, crossing a month and year boundary, the Calendar file’s 10-day alert, and one in-app booking notice per vaccine and due date. Checked both light and dark layouts from 320 pixels up. The update is available in the local preview.
 
 ### 2026-12-16 — Built the Vaccines tab and reviewed the card import
 
